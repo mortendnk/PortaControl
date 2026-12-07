@@ -5,17 +5,20 @@ package i18n
 // them with explicit indexes (%[2]s).
 var de = map[string]string{
 	// notifications
-	"%s: unreachable":                                       "%s: nicht erreichbar",
-	"%s: reachable again":                                   "%s: wieder erreichbar",
-	"%s: clean the filter":                                  "%s: Filter reinigen",
-	"%s: error code %d":                                     "%s: Fehlercode %d",
-	"%s: self cleaning finished":                            "%s: Selbstreinigung beendet",
-	"%s: %.1f °C – above %.1f °C":                           "%s: %.1f °C – über %.1f °C",
-	"%s: %.1f °C – below %.1f °C":                           "%s: %.1f °C – unter %.1f °C",
-	"%s: %s failed":                                         "%s: %s fehlgeschlagen",
-	"%s: %s ran (%s)":                                       "%s: %s ausgeführt (%s)",
+	"%s: unreachable":             "%s: nicht erreichbar",
+	"%s: reachable again":         "%s: wieder erreichbar",
+	"%s: clean the filter":        "%s: Filter reinigen",
+	"%s: error code %d":           "%s: Fehlercode %d",
+	"%s: self cleaning finished":  "%s: Selbstreinigung beendet",
+	"%s: %.1f °C – above %.1f °C": "%s: %.1f °C – über %.1f °C",
+	"%s: %.1f °C – below %.1f °C": "%s: %.1f °C – unter %.1f °C",
+	"%s: %s failed":               "%s: %s fehlgeschlagen",
+	"%s: %s ran (%s)":             "%s: %s ausgeführt (%s)",
+
 	"The device reports that the filter should be cleaned.": "Die Anlage meldet, dass der Filter gereinigt werden sollte.",
+
 	"The device reports error code %d. See the error table in the user manual for its meaning.": "Die Anlage meldet Fehlercode %d. Bedeutung siehe Fehlertabelle in der Bedienungsanleitung.",
+
 	"PortaControl: test message": "PortaControl: Testnachricht",
 	"Notifications work.":        "Benachrichtigungen funktionieren.",
 
@@ -41,6 +44,7 @@ var de = map[string]string{
 	"%s: new address %s":    "%s: neue Adresse %s",
 	"Device %s set up (%s)": "Anlage %s eingerichtet (%s)",
 	"Device removed":        "Anlage entfernt",
+
 	"Midea account %s logged in, %d device(s) in the account": "Midea-Konto %s angemeldet, %d Anlage(n) im Konto",
 
 	// description of a command
