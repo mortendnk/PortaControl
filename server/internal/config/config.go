@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 	"time"
 
 	"gopkg.in/yaml.v3"
@@ -23,11 +24,15 @@ type Config struct {
 	} `yaml:"log"`
 	// Simulate starts a built-in simulated PortaSplit (demo without hardware).
 	Simulate bool `yaml:"simulate"`
+	// TrustedProxies lists reverse proxies (IPs or CIDRs) whose
+	// X-Forwarded-For and X-Forwarded-Proto headers are believed. Without it
+	// every request through a proxy looks like it comes from the proxy.
+	TrustedProxies []string `yaml:"trusted_proxies"`
 }
 
 // Default returns the defaults.
 func Default() Config {
-	c := Config{Listen: ":8080", DataDir: "/var/lib/portacontrol", TimeZone: "Europe/Berlin"}
+	c := Config{Listen: ":8080", DataDir: "/var/lib/portacontrol"}
 	c.Log.Level = "info"
 
 	return c
@@ -35,7 +40,8 @@ func Default() Config {
 
 // Load reads path; a missing file yields the defaults. Environment variables
 // PORTACONTROL_LISTEN, PORTACONTROL_DATA_DIR, PORTACONTROL_PUBLIC_URL,
-// PORTACONTROL_TZ and PORTACONTROL_SIMULATE override the file.
+// PORTACONTROL_TZ, PORTACONTROL_TRUSTED_PROXIES (comma separated) and
+// PORTACONTROL_SIMULATE override the file.
 func Load(path string) (Config, error) {
 	c := Default()
 
@@ -64,6 +70,10 @@ func Load(path string) (Config, error) {
 
 	if v := os.Getenv("PORTACONTROL_TZ"); v != "" {
 		c.TimeZone = v
+	}
+
+	if v := os.Getenv("PORTACONTROL_TRUSTED_PROXIES"); v != "" {
+		c.TrustedProxies = strings.Split(v, ",")
 	}
 
 	if os.Getenv("PORTACONTROL_SIMULATE") == "1" {

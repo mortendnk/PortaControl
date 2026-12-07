@@ -21,12 +21,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.mortendnk.portacontrol.R
+import android.text.format.DateFormat
 import java.text.NumberFormat
 import java.time.Instant
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -62,16 +65,26 @@ fun money(v: Double?, currency: String = "EUR"): String {
     }.getOrElse { num(v, 2) + " " + currency }
 }
 
+/** Localized pattern for a skeleton such as "jjmm" (time) or "EEEdMMMjjmm" (weekday, date, time). */
+fun localPattern(skeleton: String): DateTimeFormatter =
+    DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(Locale.getDefault(), skeleton), Locale.getDefault())
+
+/** Time of day in the device locale (24 h or AM/PM as the locale prefers). */
+fun timeOfDay(t: LocalTime): String = t.format(localPattern("jjmm"))
+
+/** "14:30", "tomorrow 07:00" or "Mon, 3 Mar 14:30" in the device locale. */
+@Composable
 fun clock(iso: String?): String {
     if (iso.isNullOrBlank()) return "–"
+    val tomorrow = stringResource(R.string.tomorrow_at)
     return runCatching {
         val i = Instant.parse(iso).atZone(ZoneId.systemDefault())
         val today = java.time.LocalDate.now()
-        val fmt = DateTimeFormatter.ofPattern("HH:mm")
+        val time = i.format(localPattern("jjmm"))
         when (i.toLocalDate()) {
-            today -> i.format(fmt)
-            today.plusDays(1) -> "morgen " + i.format(fmt)
-            else -> i.format(DateTimeFormatter.ofPattern("EEE dd.MM. HH:mm"))
+            today -> time
+            today.plusDays(1) -> String.format(Locale.getDefault(), tomorrow, time)
+            else -> i.format(localPattern("EEEdMMMjjmm"))
         }
     }.getOrElse { iso }
 }

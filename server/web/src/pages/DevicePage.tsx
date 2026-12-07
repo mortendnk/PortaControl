@@ -78,7 +78,7 @@ function FanControl({ value, disabled, onChange }: { value: number; disabled?: b
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <span className="text-[14px] font-medium">{t("Lüfter")}</span>
+        <span className="text-[14px] font-medium">{t("Fan")}</span>
         <span className="text-[14px] tabular text-muted">{fanLabel(local)}</span>
       </div>
       <input
@@ -118,7 +118,7 @@ function TimersCard({ d, scenes }: { d: Device; scenes: Scene[] }) {
       const out = await api<Timers>(`/devices/${d.id}/timers`, { method: "PUT", body: tm });
       upsertDevice({ ...d, timers: out });
     } catch (e: any) {
-      toast(t("Fehler"), e.message, true);
+      toast(t("Error"), e.message, true);
     }
   };
 
@@ -131,16 +131,16 @@ function TimersCard({ d, scenes }: { d: Device; scenes: Scene[] }) {
   };
 
   return (
-    <Card title={<span className="flex items-center gap-2"><Timer size={16} /> {t("Timer")}</span>}>
-      <div className="text-[12px] text-muted mb-2">Vom Server ausgeführt – auch wenn kein Browser und keine App offen ist.</div>
-      <Row label={t("Einschalten um")} hint={d.timers.on_at ? `${t("aktiv")}: ${fmtDateTime(d.timers.on_at)}` : undefined}>
+    <Card title={<span className="flex items-center gap-2"><Timer size={16} /> {t("Timers")}</span>}>
+      <div className="text-[12px] text-muted mb-2">{t("Run by the server – also when no browser or app is open.")}</div>
+      <Row label={t("Switch on at")} hint={d.timers.on_at ? `${t("active")}: ${fmtDateTime(d.timers.on_at)}` : undefined}>
         {d.timers.on_at ? (
-          <Button onClick={() => save({ ...d.timers, on_at: null, on_scene_id: "" })}>{t("Löschen")}</Button>
+          <Button onClick={() => save({ ...d.timers, on_at: null, on_scene_id: "" })}>{t("Delete")}</Button>
         ) : (
           <>
             <input type="time" value={onTime} onChange={(e) => setOnTime(e.target.value)} className="w-[110px]" />
             <select value={onScene} onChange={(e) => setOnScene(e.target.value)} className="max-w-[130px]">
-              <option value="">{t("Ein")}</option>
+              <option value="">{t("On")}</option>
               {scenes.map((sc) => (
                 <option key={sc.id} value={sc.id}>
                   {sc.name}
@@ -153,9 +153,9 @@ function TimersCard({ d, scenes }: { d: Device; scenes: Scene[] }) {
           </>
         )}
       </Row>
-      <Row label={t("Ausschalten in")} hint={d.timers.off_at ? `${t("aktiv")}: ${fmtDateTime(d.timers.off_at)}` : undefined}>
+      <Row label={t("Switch off in")} hint={d.timers.off_at ? `${t("active")}: ${fmtDateTime(d.timers.off_at)}` : undefined}>
         {d.timers.off_at ? (
-          <Button onClick={() => save({ ...d.timers, off_at: null })}>{t("Löschen")}</Button>
+          <Button onClick={() => save({ ...d.timers, off_at: null })}>{t("Delete")}</Button>
         ) : (
           <>
             <select value={offIn} onChange={(e) => setOffIn(Number(e.target.value))}>
@@ -171,11 +171,11 @@ function TimersCard({ d, scenes }: { d: Device; scenes: Scene[] }) {
           </>
         )}
       </Row>
-      <div className="text-[12px] text-muted mt-4 mb-1 font-medium uppercase tracking-wide">{t("Gerätetimer")}</div>
-      <div className="text-[12px] text-muted mb-1">In der Anlage gespeichert (wie in der Midea-App), läuft auch ohne Server.</div>
-      <Row label="Ein nach" hint={s?.on_timer_minutes ? `noch ${s.on_timer_minutes} min` : undefined}>
+      <div className="text-[12px] text-muted mt-4 mb-1 font-medium uppercase tracking-wide">{t("Device timers")}</div>
+      <div className="text-[12px] text-muted mb-1">{t("Stored in the device (like in the Midea app), runs without the server too.")}</div>
+      <Row label={t("On after")} hint={s?.on_timer_minutes ? t("{n} min left", { n: s.on_timer_minutes }) : undefined}>
         {s?.on_timer_minutes ? (
-          <Button onClick={() => send({ on_timer_minutes: 0 })}>{t("Löschen")}</Button>
+          <Button onClick={() => send({ on_timer_minutes: 0 })}>{t("Delete")}</Button>
         ) : (
           <>
             <select value={devOn} onChange={(e) => setDevOn(Number(e.target.value))}>
@@ -189,9 +189,9 @@ function TimersCard({ d, scenes }: { d: Device; scenes: Scene[] }) {
           </>
         )}
       </Row>
-      <Row label="Aus nach" hint={s?.off_timer_minutes ? `noch ${s.off_timer_minutes} min` : undefined}>
+      <Row label={t("Off after")} hint={s?.off_timer_minutes ? t("{n} min left", { n: s.off_timer_minutes }) : undefined}>
         {s?.off_timer_minutes ? (
-          <Button onClick={() => send({ off_timer_minutes: 0 })}>{t("Löschen")}</Button>
+          <Button onClick={() => send({ off_timer_minutes: 0 })}>{t("Delete")}</Button>
         ) : (
           <>
             <select value={devOff} onChange={(e) => setDevOff(Number(e.target.value))}>
@@ -230,47 +230,47 @@ function DiagnosticsView({ id }: { id: string }) {
   const n = (v: number | null | undefined, unit: string, digits = 0) => (v == null ? "–" : `${fmtNum(v, digits)} ${unit}`);
   const rows: [string, string][] = d
     ? [
-        ["Verdichter", d.compressor_hz == null ? "–" : `${d.compressor_hz} Hz (Ziel ${d.compressor_target_hz ?? "–"} Hz)`],
-        ["Verdichter-Leistung", n(d.compressor_power_w, "W")],
-        ["Strom / Spannung", `${n(d.current_a, "A")} / ${n(d.voltage_v, "V")}`],
-        ["T1 Raumluft", n(d.t1_indoor_air, "°C", 1)],
-        ["Zweiter Innenfühler", n(d.indoor_temp2, "°C", 2)],
-        ["T2 Verdampfer", n(d.t2_indoor_coil, "°C", 1)],
-        ["T3 Verflüssiger", n(d.t3_outdoor_coil, "°C", 1)],
-        ["T4 Außenluft", n(d.t4_outdoor_air, "°C", 1)],
-        ["TP Heißgas", n(d.tp_discharge, "°C")],
-        ["Lüfter innen", d.indoor_fan_rpm == null ? "–" : `${d.indoor_fan_rpm} U/min (Ziel ${d.indoor_fan_target_rpm ?? "–"})`],
-        ["Lüfter außen", n(d.outdoor_fan_rpm, "U/min")],
-        ["Expansionsventil", n(d.eev_opening, "Schritte")],
-        ["Kondensatpumpe", d.condensate_pump == null ? "–" : d.condensate_pump ? "läuft" : "aus"],
-        ["Abtauen", d.defrost == null ? "–" : d.defrost ? "ja" : "nein"],
-        ["Luftfeuchte", n(d.humidity, "%")],
-        ["Verbrauch laufender Betrieb", n(d.current_run_kwh, "kWh", 2)],
-        ["Zählerstand roh", d.energy_counter_raw == null ? "–" : String(d.energy_counter_raw)],
-        ["Gerätekennung", d.identifier || "–"],
+        ["Compressor", d.compressor_hz == null ? "–" : `${d.compressor_hz} Hz (${t("target")} ${d.compressor_target_hz ?? "–"} Hz)`],
+        ["Compressor power", n(d.compressor_power_w, "W")],
+        ["Current / voltage", `${n(d.current_a, "A")} / ${n(d.voltage_v, "V")}`],
+        ["T1 room air", n(d.t1_indoor_air, "°C", 1)],
+        ["Second indoor sensor", n(d.indoor_temp2, "°C", 2)],
+        ["T2 evaporator", n(d.t2_indoor_coil, "°C", 1)],
+        ["T3 condenser", n(d.t3_outdoor_coil, "°C", 1)],
+        ["T4 outdoor air", n(d.t4_outdoor_air, "°C", 1)],
+        ["TP discharge", n(d.tp_discharge, "°C")],
+        ["Indoor fan", d.indoor_fan_rpm == null ? "–" : `${d.indoor_fan_rpm} rpm (${t("target")} ${d.indoor_fan_target_rpm ?? "–"})`],
+        ["Outdoor fan", n(d.outdoor_fan_rpm, "rpm")],
+        ["Expansion valve", n(d.eev_opening, t("steps"))],
+        ["Condensate pump", d.condensate_pump == null ? "–" : d.condensate_pump ? t("running") : t("Off")],
+        ["Defrost", d.defrost == null ? "–" : d.defrost ? t("yes") : t("no")],
+        ["Humidity", n(d.humidity, "%")],
+        ["Energy of current run", n(d.current_run_kwh, "kWh", 2)],
+        ["Raw energy counter", d.energy_counter_raw == null ? "–" : String(d.energy_counter_raw)],
+        ["Device identifier", d.identifier || "–"],
       ]
     : [];
 
   return (
     <Card
-      title={<span className="flex items-center gap-2"><Stethoscope size={16} /> {t("Diagnose")}</span>}
+      title={<span className="flex items-center gap-2"><Stethoscope size={16} /> {t("Diagnostics")}</span>}
       action={<Button onClick={load}><RefreshCw size={15} /></Button>}
     >
       {err && <div className="text-danger text-[13px] mb-2">{err}</div>}
       {!d && !err && <Spinner />}
       {d && (
         <>
-          <div className="text-[12px] text-muted mb-2">Live aus der Anlage (Gruppenabfragen 1–7, Zuordnung nach msmart-ng/Klimacontrol). Aktualisiert alle 15 s.</div>
+          <div className="text-[12px] text-muted mb-2">{t("Live from the device (group queries 1–7, mapping after msmart-ng/Klimacontrol). Refreshed every 15 s.")}</div>
           {rows.map(([k, v]) => (
-            <Row key={k} label={k}>
+            <Row key={k} label={t(k)}>
               <span className="tabular text-[14px]">{v}</span>
             </Row>
           ))}
           <details className="mt-3">
-            <summary className="text-[13px] text-muted cursor-pointer">Rohdaten</summary>
+            <summary className="text-[13px] text-muted cursor-pointer">{t("Raw data")}</summary>
             <pre className="text-[11px] whitespace-pre-wrap break-all mt-2 text-muted">
               {Object.entries(d.raw ?? {})
-                .map(([g, h]) => `Gruppe ${g}: ${h}`)
+                .map(([g, h]) => `${t("Group")} ${g}: ${h}`)
                 .join("\n")}
             </pre>
           </details>
@@ -295,7 +295,7 @@ export default function DevicePage({ id, tab }: { id: string; tab?: string }) {
   }, [scenesVer]);
 
   if (!loaded) return <Spinner />;
-  if (!d) return <Card>Unbekannte Anlage. <Link to="/" className="underline">{t("Übersicht")}</Link></Card>;
+  if (!d) return <Card>{t("Unknown device.")} <Link to="/" className="underline">{t("Overview")}</Link></Card>;
 
   const s = d.state;
   const on = !!s?.power;
@@ -307,7 +307,7 @@ export default function DevicePage({ id, tab }: { id: string; tab?: string }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-2">
-        <button onClick={() => navigate("/")} className="p-2 -ml-2 rounded-xl hover:bg-surface2" aria-label="Zurück">
+        <button onClick={() => navigate("/")} className="p-2 -ml-2 rounded-xl hover:bg-surface2" aria-label={t("Back")}>
           <ArrowLeft size={20} />
         </button>
         <div className="min-w-0 flex-1">
@@ -316,12 +316,12 @@ export default function DevicePage({ id, tab }: { id: string; tab?: string }) {
             {d.room && <span>{d.room}</span>}
             {d.online ? (
               <span className="text-ok">
-                {d.path === "cloud" ? t("über Cloud") : t("über WLAN")} · {fmtAgo(d.last_seen)}
+                {d.path === "cloud" ? t("via cloud") : t("via LAN")} · {fmtAgo(d.last_seen)}
               </span>
             ) : (
-              <span className="text-danger">{t("nicht erreichbar")}</span>
+              <span className="text-danger">{t("unreachable")}</span>
             )}
-            {d.locked && <Badge tone="warn">gesperrt</Badge>}
+            {d.locked && <Badge tone="warn">{t("locked")}</Badge>}
           </div>
         </div>
         <Button
@@ -332,12 +332,12 @@ export default function DevicePage({ id, tab }: { id: string; tab?: string }) {
             try {
               upsertDevice(await api<Device>(`/devices/${id}/refresh`, { method: "POST" }));
             } catch (e: any) {
-              toast(t("Fehler"), e.message, true);
+              toast(t("Error"), e.message, true);
             } finally {
               setRefreshing(false);
             }
           }}
-          title={t("Aktualisieren")}
+          title={t("Refresh")}
         >
           <RefreshCw size={16} />
         </Button>
@@ -347,8 +347,8 @@ export default function DevicePage({ id, tab }: { id: string; tab?: string }) {
         value={tab === "diagnostics" ? "diagnostics" : "control"}
         onChange={(v) => navigate(v === "control" ? `/device/${id}` : `/device/${id}/${v}`, true)}
         options={[
-          { value: "control", label: t("Steuerung") },
-          { value: "diagnostics", label: t("Diagnose") },
+          { value: "control", label: t("Control") },
+          { value: "diagnostics", label: t("Diagnostics") },
         ]}
       />
 
@@ -360,7 +360,7 @@ export default function DevicePage({ id, tab }: { id: string; tab?: string }) {
             {me?.role === "admin" && (
               <div className="mt-1">
                 <Link to="/settings/devices" className="underline">
-                  Adresse neu suchen / Verbindung prüfen
+                  {t("Find address again / check connection")}
                 </Link>
               </div>
             )}
@@ -369,12 +369,12 @@ export default function DevicePage({ id, tab }: { id: string; tab?: string }) {
       )}
       {s?.filter_alert && (
         <div className="rounded-2xl bg-warn/10 border border-warn/30 text-[13px] p-3 flex gap-2">
-          <AlertTriangle size={16} className="text-warn shrink-0" /> {t("Filter reinigen")}: Die Anlage meldet, dass der Filter gereinigt werden sollte.
+          <AlertTriangle size={16} className="text-warn shrink-0" /> {t("Clean the filter")}: {t("The device reports that the filter should be cleaned.")}
         </div>
       )}
       {!!s?.error_code && (
         <div className="rounded-2xl bg-danger/10 border border-danger/30 text-[13px] p-3">
-          {t("Fehlercode")} {s.error_code} – siehe Fehlertabelle der Bedienungsanleitung.
+          {t("Error code {code} – see the error table in the user manual.", { code: s.error_code })}
         </div>
       )}
 
@@ -386,7 +386,7 @@ export default function DevicePage({ id, tab }: { id: string; tab?: string }) {
             <Card>
               <div className="flex items-center justify-between mb-2">
                 <Badge tone={on ? "accent" : "muted"}>
-                  <ModeIcon mode={s?.mode} size={12} /> {on ? MODES.find((m) => m.id === s?.mode)?.label && t(MODES.find((m) => m.id === s?.mode)!.label) : t("Aus")}
+                  <ModeIcon mode={s?.mode} size={12} /> {on ? MODES.find((m) => m.id === s?.mode)?.label && t(MODES.find((m) => m.id === s?.mode)!.label) : t("Off")}
                 </Badge>
                 <button
                   disabled={dis || busy}
@@ -396,7 +396,7 @@ export default function DevicePage({ id, tab }: { id: string; tab?: string }) {
                     on ? "bg-accent text-on-accent" : "bg-surface2 border border-line",
                   )}
                 >
-                  <Power size={18} /> {on ? t("Ein") : t("Aus")}
+                  <Power size={18} /> {on ? t("On") : t("Off")}
                 </button>
               </div>
               <Thermostat
@@ -421,43 +421,43 @@ export default function DevicePage({ id, tab }: { id: string; tab?: string }) {
             <div className="flex flex-col gap-4">
               <Card>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4">
-                  <Stat label={t("Innen")} value={fmtTemp(s?.indoor_temperature)} />
-                  <Stat label={t("Außen")} value={fmtTemp(s?.outdoor_temperature)} />
-                  <Stat label={t("Leistung")} value={s?.power_watts != null ? `${fmtNum(s.power_watts, 0)} W` : "–"} sub={d.cost_per_hour != null ? `${fmtMoney(d.cost_per_hour, d.today?.currency)}/h` : undefined} />
-                  <Stat label={t("Heute")} value={d.today ? `${fmtNum(d.today.kwh, 2)} kWh` : "–"} sub={d.today ? fmtMoney(d.today.cost, d.today.currency) : undefined} />
-                  <Stat label={t("Gesamt")} value={s?.total_energy_kwh != null ? `${fmtNum(s.total_energy_kwh, 1)} kWh` : "–"} />
-                  <Stat label={t("Laufzeit")} value={d.today ? `${fmtNum(d.today.on_hours, 1)} h` : "–"} sub={t("Heute")} />
+                  <Stat label={t("Indoor")} value={fmtTemp(s?.indoor_temperature)} />
+                  <Stat label={t("Outdoor")} value={fmtTemp(s?.outdoor_temperature)} />
+                  <Stat label={t("Power")} value={s?.power_watts != null ? `${fmtNum(s.power_watts, 0)} W` : "–"} sub={d.cost_per_hour != null ? `${fmtMoney(d.cost_per_hour, d.today?.currency)}/h` : undefined} />
+                  <Stat label={t("Today")} value={d.today ? `${fmtNum(d.today.kwh, 2)} kWh` : "–"} sub={d.today ? fmtMoney(d.today.cost, d.today.currency) : undefined} />
+                  <Stat label={t("Total")} value={s?.total_energy_kwh != null ? `${fmtNum(s.total_energy_kwh, 1)} kWh` : "–"} />
+                  <Stat label={t("Runtime")} value={d.today ? `${fmtNum(d.today.on_hours, 1)} h` : "–"} sub={t("Today")} />
                 </div>
                 <FanControl value={s?.fan_speed ?? 102} disabled={dis || !av.fan} onChange={(v) => send({ fan_speed: v })} />
                 <div className="mt-3 flex justify-end">
                   <Link to={`/history/${id}`} className="text-[13px] text-accent flex items-center gap-1">
-                    <BarChart3 size={14} /> {t("Verlauf")}
+                    <BarChart3 size={14} /> {t("History")}
                   </Link>
                 </div>
               </Card>
             </div>
           </div>
 
-          <Card title={t("Komfort")}>
+          <Card title={t("Comfort")}>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-              <Tile icon={<ArrowUpDown size={20} />} label={t("Schwenken")} on={s?.swing} disabled={dis} onClick={() => send({ swing: !s?.swing })} />
-              <Tile icon={<Leaf size={20} />} label={t("Eco")} on={s?.eco} disabled={dis || !av.eco} why="Eco nur beim Kühlen" onClick={() => send({ eco: !s?.eco })} />
-              <Tile icon={<Rocket size={20} />} label={t("Turbo")} on={s?.turbo} disabled={dis || !av.turbo} why="Turbo nur beim Kühlen/Heizen" onClick={() => send({ turbo: !s?.turbo })} />
-              <Tile icon={<Bed size={20} />} label={t("Schlafmodus")} on={s?.sleep} disabled={dis || !av.sleep} why="Schlafmodus nicht beim Lüften/Entfeuchten" onClick={() => send({ sleep: !s?.sleep })} />
-              <Tile icon={<VolumeX size={20} />} label={t("Außen leise")} on={s?.outdoor_silent} disabled={dis || !av.outdoor_silent} why="Nur beim Kühlen/Heizen" onClick={() => send({ outdoor_silent: !s?.outdoor_silent })} />
+              <Tile icon={<ArrowUpDown size={20} />} label={t("Swing")} on={s?.swing} disabled={dis} onClick={() => send({ swing: !s?.swing })} />
+              <Tile icon={<Leaf size={20} />} label={t("Eco")} on={s?.eco} disabled={dis || !av.eco} why={t("Eco only when cooling")} onClick={() => send({ eco: !s?.eco })} />
+              <Tile icon={<Rocket size={20} />} label={t("Turbo")} on={s?.turbo} disabled={dis || !av.turbo} why={t("Turbo only when cooling/heating")} onClick={() => send({ turbo: !s?.turbo })} />
+              <Tile icon={<Bed size={20} />} label={t("Sleep")} on={s?.sleep} disabled={dis || !av.sleep} why={t("Sleep not in fan or dry mode")} onClick={() => send({ sleep: !s?.sleep })} />
+              <Tile icon={<VolumeX size={20} />} label={t("Quiet outdoor")} on={s?.outdoor_silent} disabled={dis || !av.outdoor_silent} why={t("Only when cooling/heating")} onClick={() => send({ outdoor_silent: !s?.outdoor_silent })} />
             </div>
           </Card>
 
-          <Card title={t("Weitere Funktionen")}>
+          <Card title={t("More functions")}>
             <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
               <Tile icon={<Gauge size={20} />} label={t("iECO")} on={s?.ieco} disabled={dis} onClick={() => send({ ieco: !s?.ieco })} />
-              <Tile icon={<Sparkles size={20} />} label={t("Ionisierer")} on={s?.purifier} disabled={dis} onClick={() => send({ purifier: !s?.purifier })} />
-              <Tile icon={<Snowflake size={20} />} label={t("Frostschutz 8 °C")} on={s?.freeze_protection} disabled={dis || !av.freeze_protection} why="Nur beim Heizen" onClick={() => send({ freeze_protection: !s?.freeze_protection })} />
-              <Tile icon={<SprayCan size={20} />} label={t("Selbstreinigung")} on={s?.self_clean} disabled={dis} onClick={() => (s?.self_clean ? send({ self_clean: false }) : setConfirmClean(true))} />
-              <Tile icon={<Monitor size={20} />} label={t("Anzeige")} on={s?.display_on} disabled={dis} onClick={() => send({ display_on: !s?.display_on })} />
-              <Tile icon={s?.sound === false ? <VolumeX size={20} /> : <Volume2 size={20} />} label={t("Signalton")} on={s?.sound} disabled={dis} onClick={() => send({ sound: !s?.sound })} />
+              <Tile icon={<Sparkles size={20} />} label={t("Ionizer")} on={s?.purifier} disabled={dis} onClick={() => send({ purifier: !s?.purifier })} />
+              <Tile icon={<Snowflake size={20} />} label={t("Frost protection 8 °C")} on={s?.freeze_protection} disabled={dis || !av.freeze_protection} why={t("Only when heating")} onClick={() => send({ freeze_protection: !s?.freeze_protection })} />
+              <Tile icon={<SprayCan size={20} />} label={t("Self clean")} on={s?.self_clean} disabled={dis} onClick={() => (s?.self_clean ? send({ self_clean: false }) : setConfirmClean(true))} />
+              <Tile icon={<Monitor size={20} />} label={t("Display")} on={s?.display_on} disabled={dis} onClick={() => send({ display_on: !s?.display_on })} />
+              <Tile icon={s?.sound === false ? <VolumeX size={20} /> : <Volume2 size={20} />} label={t("Beep")} on={s?.sound} disabled={dis} onClick={() => send({ sound: !s?.sound })} />
             </div>
-            <Row label={t("Leistungsbegrenzung")} hint="Begrenzt die Leistungsaufnahme (PortaSplit: 50 % oder keine).">
+            <Row label={t("Power limit")} hint={t("Limits the power draw (PortaSplit: 50 % or none).")}>
               <Segmented
                 value={s?.rate_percent ?? 100}
                 disabled={dis}
@@ -465,7 +465,7 @@ export default function DevicePage({ id, tab }: { id: string; tab?: string }) {
                 options={[
                   { value: 50, label: "50 %" },
                   { value: 75, label: "75 %" },
-                  { value: 100, label: t("Keine") },
+                  { value: 100, label: t("None") },
                 ]}
               />
             </Row>
@@ -474,7 +474,7 @@ export default function DevicePage({ id, tab }: { id: string; tab?: string }) {
           <TimersCard d={d} scenes={scenes} />
 
           {scenes.length > 0 && (
-            <Card title={t("Szenen")}>
+            <Card title={t("Scenes")}>
               <div className="flex flex-wrap gap-2">
                 {scenes.map((sc) => (
                   <Button
@@ -483,7 +483,7 @@ export default function DevicePage({ id, tab }: { id: string; tab?: string }) {
                     onClick={async () => {
                       try {
                         await api(`/scenes/${sc.id}/apply?device=${id}`, { method: "POST" });
-                        toast(sc.name, t("erledigt"));
+                        toast(sc.name, t("done"));
                       } catch (e: any) {
                         toast(sc.name, e.message, true);
                       }
@@ -502,10 +502,10 @@ export default function DevicePage({ id, tab }: { id: string; tab?: string }) {
         </>
       )}
 
-      <Modal open={confirmClean} onClose={() => setConfirmClean(false)} title={t("Selbstreinigung")}>
-        <p className="text-[14px] mb-4">{t("Selbstreinigung starten? Sie dauert etwa 15 Minuten, die Anlage ist in dieser Zeit nicht nutzbar.")}</p>
+      <Modal open={confirmClean} onClose={() => setConfirmClean(false)} title={t("Self clean")}>
+        <p className="text-[14px] mb-4">{t("Start self cleaning? It takes about 15 minutes; the device cannot be used meanwhile.")}</p>
         <div className="flex justify-end gap-2">
-          <Button onClick={() => setConfirmClean(false)}>{t("Abbrechen")}</Button>
+          <Button onClick={() => setConfirmClean(false)}>{t("Cancel")}</Button>
           <Button
             variant="primary"
             onClick={async () => {
@@ -513,7 +513,7 @@ export default function DevicePage({ id, tab }: { id: string; tab?: string }) {
               await send({ self_clean: true });
             }}
           >
-            Starten
+            {t("Start")}
           </Button>
         </div>
       </Modal>

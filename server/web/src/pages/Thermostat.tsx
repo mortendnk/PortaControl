@@ -101,13 +101,13 @@ export default function Thermostat({
           <circle cx={knob.x} cy={knob.y} r="11" fill="var(--surface)" stroke={color} strokeWidth="4" />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-          <div className="text-[12px] text-muted uppercase tracking-wide">{label ?? t("Soll")}</div>
+          <div className="text-[12px] text-muted uppercase tracking-wide">{label ?? t("Target")}</div>
           <div className="text-[56px] leading-none font-semibold tabular">
             {fmtNum(local, 0)}
             <span className="text-[24px] align-top">°</span>
           </div>
           <div className="text-[13px] text-muted mt-1">
-            {t("Innen")} {fmtTemp(indoor)}
+            {t("Indoor")} {fmtTemp(indoor)}
           </div>
         </div>
       </div>

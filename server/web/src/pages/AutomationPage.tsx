@@ -21,7 +21,7 @@ function DevicePicker({ value, onChange }: { value: string[]; onChange: (v: stri
   const list = useMemo(() => sortedDevices(devices), [devices]);
   if (list.length <= 1) return null;
   return (
-    <Field label={t("Anlagen")} hint={value.length === 0 ? t("Alle Anlagen") : undefined}>
+    <Field label={t("Devices")} hint={value.length === 0 ? t("All devices") : undefined}>
       <div className="flex flex-wrap gap-2">
         {list.map((d) => {
           const on = value.includes(d.id);
@@ -44,17 +44,17 @@ function DevicePicker({ value, onChange }: { value: string[]; onChange: (v: stri
 function ActionEditor({ value, onChange, scenes }: { value: Action; onChange: (a: Action) => void; scenes: Scene[] }) {
   return (
     <div className="flex flex-col gap-3">
-      <Field label={t("Aktion")}>
+      <Field label={t("Action")}>
         <select value={value.kind} onChange={(e) => onChange({ kind: e.target.value as Action["kind"], scene_id: value.scene_id, control: value.control ?? { power: true } })}>
-          <option value="on">{t("Einschalten")}</option>
-          <option value="off">{t("Ausschalten")}</option>
-          <option value="scene">{t("Szene anwenden")}</option>
-          <option value="control">{t("Einstellen")}</option>
-          <option value="notify">{t("Benachrichtigen")}</option>
+          <option value="on">{t("Switch on")}</option>
+          <option value="off">{t("Switch off")}</option>
+          <option value="scene">{t("Apply scene")}</option>
+          <option value="control">{t("Set")}</option>
+          <option value="notify">{t("Notify")}</option>
         </select>
       </Field>
       {value.kind === "scene" && (
-        <Field label={t("Szenen")}>
+        <Field label={t("Scenes")}>
           <select value={value.scene_id ?? ""} onChange={(e) => onChange({ ...value, scene_id: e.target.value })}>
             <option value="">–</option>
             {scenes.map((s) => (
@@ -71,7 +71,7 @@ function ActionEditor({ value, onChange, scenes }: { value: Action; onChange: (a
         </div>
       )}
       {value.kind === "notify" && (
-        <Field label="Text">
+        <Field label={t("Text")}>
           <input value={value.text ?? ""} onChange={(e) => onChange({ ...value, text: e.target.value })} />
         </Field>
       )}
@@ -82,20 +82,20 @@ function ActionEditor({ value, onChange, scenes }: { value: Action; onChange: (a
 function describeAction(a: Action, scenes: Scene[]) {
   switch (a.kind) {
     case "on":
-      return a.control && Object.keys(a.control).length > 1 ? `${t("Ein")}: ${describeControl(a.control)}` : t("Einschalten");
+      return a.control && Object.keys(a.control).length > 1 ? `${t("On")}: ${describeControl(a.control)}` : t("Switch on");
     case "off":
-      return t("Ausschalten");
+      return t("Switch off");
     case "scene":
-      return `${t("Szene anwenden")}: ${scenes.find((s) => s.id === a.scene_id)?.name ?? "?"}`;
+      return `${t("Apply scene")}: ${scenes.find((s) => s.id === a.scene_id)?.name ?? "?"}`;
     case "control":
       return describeControl(a.control ?? {});
     case "notify":
-      return `${t("Benachrichtigen")}: ${a.text ?? ""}`;
+      return `${t("Notify")}: ${a.text ?? ""}`;
   }
 }
 
 function deviceNames(ids: string[] | null, devs: Record<string, { name: string }>) {
-  if (!ids || ids.length === 0) return t("Alle Anlagen");
+  if (!ids || ids.length === 0) return t("All devices");
   return ids.map((i) => devs[i]?.name ?? i).join(", ");
 }
 
@@ -114,18 +114,18 @@ function ScenesTab({ admin }: { admin: boolean }) {
       setEdit(null);
       reload();
     } catch (e: any) {
-      toast(t("Fehler"), e.message, true);
+      toast(t("Error"), e.message, true);
     }
   };
 
   if (!list) return <Spinner />;
   return (
     <Card
-      title={t("Szenen")}
-      action={admin && <Button onClick={() => setEdit({ id: "", name: "", icon: "sparkles", devices: [], control: { power: true, mode: "cool", target_temperature: 24 }, order: list.length })}><Plus size={16} /> {t("Neu")}</Button>}
+      title={t("Scenes")}
+      action={admin && <Button onClick={() => setEdit({ id: "", name: "", icon: "sparkles", devices: [], control: { power: true, mode: "cool", target_temperature: 24 }, order: list.length })}><Plus size={16} /> {t("New")}</Button>}
     >
-      <p className="text-[13px] text-muted mb-3">Gespeicherte Einstellungen, die mit einem Tipp (oder per Wochenprogramm, Regel, MQTT, App-Widget) angewendet werden.</p>
-      {list.length === 0 && <Empty>Noch keine Szenen. Beispiel: „Nachts“ = Kühlen 25 °C, Lüfter leise, Schlafmodus.</Empty>}
+      <p className="text-[13px] text-muted mb-3">{t("Saved settings that are applied with one tap (or by the weekly program, a rule, MQTT or the app widget).")}</p>
+      {list.length === 0 && <Empty>{t("No scenes yet. Example: \"Night\" = cool 25 °C, fan silent, sleep mode.")}</Empty>}
       {list.map((s) => (
         <div key={s.id} className="flex items-center gap-3 py-3 border-b border-line last:border-0">
           <Sparkles size={18} className="text-accent shrink-0" />
@@ -137,7 +137,7 @@ function ScenesTab({ admin }: { admin: boolean }) {
             onClick={async () => {
               try {
                 await api(`/scenes/${s.id}/apply`, { method: "POST" });
-                toast(s.name, t("erledigt"));
+                toast(s.name, t("done"));
               } catch (e: any) {
                 toast(s.name, e.message, true);
               }
@@ -152,7 +152,7 @@ function ScenesTab({ admin }: { admin: boolean }) {
           )}
         </div>
       ))}
-      <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? t("Bearbeiten") : t("Neu")}>
+      <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? t("Edit") : t("New")}>
         {edit && (
           <div className="flex flex-col gap-3">
             <Field label={t("Name")}>
@@ -178,9 +178,9 @@ function ScenesTab({ admin }: { admin: boolean }) {
                 <span />
               )}
               <div className="flex gap-2">
-                <Button onClick={() => setEdit(null)}>{t("Abbrechen")}</Button>
+                <Button onClick={() => setEdit(null)}>{t("Cancel")}</Button>
                 <Button variant="primary" onClick={save}>
-                  {t("Speichern")}
+                  {t("Save")}
                 </Button>
               </div>
             </div>
@@ -207,45 +207,45 @@ function SchedulesTab({ admin }: { admin: boolean }) {
       setEdit(null);
       reload();
     } catch (e: any) {
-      toast(t("Fehler"), e.message, true);
+      toast(t("Error"), e.message, true);
     }
   };
 
   const days = (d: number[] | null) => {
-    if (!d || d.length === 0 || d.length === 7) return t("täglich");
-    if (d.length === 5 && [1, 2, 3, 4, 5].every((x) => d.includes(x))) return "Mo–Fr";
-    if (d.length === 2 && d.includes(0) && d.includes(6)) return "Sa, So";
-    return WEEKDAYS.filter((w) => d.includes(w.d)).map((w) => t(w.l)).join(", ");
+    if (!d || d.length === 0 || d.length === 7) return t("daily");
+    if (d.length === 5 && [1, 2, 3, 4, 5].every((x) => d.includes(x))) return WEEKDAYS[0].l + "–" + WEEKDAYS[4].l;
+    if (d.length === 2 && d.includes(0) && d.includes(6)) return WEEKDAYS[5].l + ", " + WEEKDAYS[6].l;
+    return WEEKDAYS.filter((w) => d.includes(w.d)).map((w) => w.l).join(", ");
   };
 
   if (!list) return <Spinner />;
   return (
     <Card
-      title={t("Wochenprogramm")}
-      action={admin && <Button onClick={() => setEdit({ id: "", name: "", enabled: true, devices: [], days: [1, 2, 3, 4, 5], time: "07:00", action: { kind: "on" }, skip_next: false })}><Plus size={16} /> {t("Neu")}</Button>}
+      title={t("Weekly program")}
+      action={admin && <Button onClick={() => setEdit({ id: "", name: "", enabled: true, devices: [], days: [1, 2, 3, 4, 5], time: "07:00", action: { kind: "on" }, skip_next: false })}><Plus size={16} /> {t("New")}</Button>}
     >
-      <p className="text-[13px] text-muted mb-3">Läuft auf dem Server – auch wenn kein Gerät mit der App offen ist.</p>
-      {list.length === 0 && <Empty>Kein Programm. Beispiel: Mo–Fr 16:30 „Kühlen 24 °C“, täglich 23:00 „Aus“.</Empty>}
+      <p className="text-[13px] text-muted mb-3">{t("Runs on the server – also when no browser or app is open.")}</p>
+      {list.length === 0 && <Empty>{t("No program yet. Example: Mon–Fri 16:30 \"Cool 24 °C\", daily 23:00 \"Off\".")}</Empty>}
       {list.map((s) => (
         <div key={s.id} className="flex items-center gap-3 py-3 border-b border-line last:border-0">
           <div className="text-[22px] font-semibold tabular w-16 shrink-0">{s.time}</div>
           <div className="flex-1 min-w-0">
             <div className="font-medium flex items-center gap-2">
-              {s.name} {s.skip_next && <Badge tone="warn">einmal aussetzen</Badge>}
+              {s.name} {s.skip_next && <Badge tone="warn">{t("skipped once")}</Badge>}
             </div>
             <div className="text-[12px] text-muted truncate">
               {days(s.days)} · {describeAction(s.action, scenes)} · {deviceNames(s.devices, devices)}
             </div>
             {s.enabled && s.next_run && (
               <div className="text-[12px] text-muted">
-                {t("Nächster Lauf")}: {fmtDateTime(s.next_run)}
+                {t("Next run")}: {fmtDateTime(s.next_run)}
               </div>
             )}
           </div>
           {admin && (
             <>
               <Toggle on={s.enabled} onChange={(v) => save({ ...s, enabled: v })} />
-              <Button variant="ghost" title={t("Einmal überspringen")} onClick={() => save({ ...s, skip_next: !s.skip_next })}>
+              <Button variant="ghost" title={t("Skip once")} onClick={() => save({ ...s, skip_next: !s.skip_next })}>
                 <SkipForward size={15} />
               </Button>
               <Button variant="ghost" onClick={() => setEdit(s)}>
@@ -255,18 +255,18 @@ function SchedulesTab({ admin }: { admin: boolean }) {
           )}
         </div>
       ))}
-      <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? t("Bearbeiten") : t("Neu")}>
+      <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? t("Edit") : t("New")}>
         {edit && (
           <div className="flex flex-col gap-3">
             <Field label={t("Name")}>
               <input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />
             </Field>
             <div className="flex gap-3">
-              <Field label={t("Uhrzeit")}>
+              <Field label={t("Time")}>
                 <input type="time" value={edit.time} onChange={(e) => setEdit({ ...edit, time: e.target.value })} />
               </Field>
             </div>
-            <Field label={t("Tage")}>
+            <Field label={t("Days")}>
               <div className="flex gap-1.5 flex-wrap">
                 {WEEKDAYS.map((w) => {
                   const on = (edit.days ?? []).includes(w.d);
@@ -277,7 +277,7 @@ function SchedulesTab({ admin }: { admin: boolean }) {
                       onClick={() => setEdit({ ...edit, days: on ? (edit.days ?? []).filter((x) => x !== w.d) : [...(edit.days ?? []), w.d] })}
                       className={cx("w-10 h-10 rounded-full text-[13px] font-medium border", on ? "bg-accent text-on-accent border-accent" : "bg-surface2 border-line")}
                     >
-                      {t(w.l)}
+                      {w.l}
                     </button>
                   );
                 })}
@@ -302,22 +302,22 @@ function SchedulesTab({ admin }: { admin: boolean }) {
                     onClick={async () => {
                       try {
                         await api(`/schedules/${edit.id}/run`, { method: "POST" });
-                        toast(edit.name, t("erledigt"));
+                        toast(edit.name, t("done"));
                       } catch (e: any) {
-                        toast(t("Fehler"), e.message, true);
+                        toast(t("Error"), e.message, true);
                       }
                     }}
                   >
-                    <Play size={15} /> {t("Jetzt ausführen")}
+                    <Play size={15} /> {t("Run now")}
                   </Button>
                 </div>
               ) : (
                 <span />
               )}
               <div className="flex gap-2">
-                <Button onClick={() => setEdit(null)}>{t("Abbrechen")}</Button>
+                <Button onClick={() => setEdit(null)}>{t("Cancel")}</Button>
                 <Button variant="primary" onClick={() => save(edit)}>
-                  {t("Speichern")}
+                  {t("Save")}
                 </Button>
               </div>
             </div>
@@ -330,7 +330,7 @@ function SchedulesTab({ admin }: { admin: boolean }) {
 
 // ---- Rules ------------------------------------------------------------------
 
-const SENSORS = { indoor: "Innentemperatur", outdoor: "Außentemperatur", power_watts: "Leistungsaufnahme" } as const;
+const SENSORS = { indoor: "Indoor temperature", outdoor: "Outdoor temperature", power_watts: "Power draw" } as const;
 
 function RulesTab({ admin }: { admin: boolean }) {
   const ver = useStore((s) => s.versions.automation ?? 0);
@@ -347,14 +347,14 @@ function RulesTab({ admin }: { admin: boolean }) {
       setEdit(null);
       reload();
     } catch (e: any) {
-      toast(t("Fehler"), e.message, true);
+      toast(t("Error"), e.message, true);
     }
   };
 
   if (!list) return <Spinner />;
   return (
     <Card
-      title={t("Regeln")}
+      title={t("Rules")}
       action={
         admin &&
         devList.length > 0 && (
@@ -363,24 +363,24 @@ function RulesTab({ admin }: { admin: boolean }) {
               setEdit({ id: "", name: "", enabled: true, device: devList[0].id, sensor: "indoor", op: "above", value: 27, hysteresis: 1, action: { kind: "on", control: { power: true, mode: "cool", target_temperature: 24 } }, cooldown_minutes: 30, only_if_off: true })
             }
           >
-            <Plus size={16} /> {t("Neu")}
+            <Plus size={16} /> {t("New")}
           </Button>
         )
       }
     >
-      <p className="text-[13px] text-muted mb-3">Klima-Automatik: wird ausgelöst, wenn ein Messwert die Schwelle überschreitet, und erst wieder scharf, wenn er um die Hysterese zurückgegangen ist.</p>
-      {list.length === 0 && <Empty>Keine Regel. Beispiel: „Wenn innen über 27 °C (10–22 Uhr) → Kühlen 24 °C“.</Empty>}
+      <p className="text-[13px] text-muted mb-3">{t("Climate automation: fires when a reading crosses the threshold and re-arms only after it has moved back by the hysteresis.")}</p>
+      {list.length === 0 && <Empty>{t("No rules yet. Example: \"When indoor above 27 °C (10:00–22:00) → cool 24 °C\".")}</Empty>}
       {list.map((r) => (
         <div key={r.id} className="flex items-center gap-3 py-3 border-b border-line last:border-0">
           <Thermometer size={18} className="text-accent shrink-0" />
           <div className="flex-1 min-w-0">
             <div className="font-medium">{r.name}</div>
             <div className="text-[12px] text-muted">
-              {devices[r.device]?.name ?? r.device}: {t("Wenn")} {t(SENSORS[r.sensor])} {t(r.op === "above" ? "über" : "unter")} {r.value}
+              {devices[r.device]?.name ?? r.device}: {t("When")} {t(SENSORS[r.sensor])} {t(r.op === "above" ? "above" : "below")} {r.value}
               {r.sensor === "power_watts" ? " W" : " °C"}
               {r.from && r.to && ` (${r.from}–${r.to})`} → {describeAction(r.action, scenes)}
             </div>
-            {r.last_fired && !r.last_fired.startsWith("0001") && <div className="text-[12px] text-muted">zuletzt {fmtDateTime(r.last_fired)}</div>}
+            {r.last_fired && !r.last_fired.startsWith("0001") && <div className="text-[12px] text-muted">{t("last fired {time}", { time: fmtDateTime(r.last_fired) })}</div>}
           </div>
           {admin && (
             <>
@@ -392,13 +392,13 @@ function RulesTab({ admin }: { admin: boolean }) {
           )}
         </div>
       ))}
-      <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? t("Bearbeiten") : t("Neu")}>
+      <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? t("Edit") : t("New")}>
         {edit && (
           <div className="flex flex-col gap-3">
             <Field label={t("Name")}>
               <input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />
             </Field>
-            <Field label={t("Anlage")}>
+            <Field label={t("Device")}>
               <select value={edit.device} onChange={(e) => setEdit({ ...edit, device: e.target.value })}>
                 {devList.map((d) => (
                   <option key={d.id} value={d.id}>
@@ -408,7 +408,7 @@ function RulesTab({ admin }: { admin: boolean }) {
               </select>
             </Field>
             <div className="grid grid-cols-3 gap-2">
-              <Field label={t("Wenn")}>
+              <Field label={t("When")}>
                 <select value={edit.sensor} onChange={(e) => setEdit({ ...edit, sensor: e.target.value as Rule["sensor"] })}>
                   {Object.entries(SENSORS).map(([k, v]) => (
                     <option key={k} value={k}>
@@ -417,10 +417,10 @@ function RulesTab({ admin }: { admin: boolean }) {
                   ))}
                 </select>
               </Field>
-              <Field label={"00a0"}>
+              <Field label={"\u00a0"}>
                 <select value={edit.op} onChange={(e) => setEdit({ ...edit, op: e.target.value as Rule["op"] })}>
-                  <option value="above">{t("über")}</option>
-                  <option value="below">{t("unter")}</option>
+                  <option value="above">{t("above")}</option>
+                  <option value="below">{t("below")}</option>
                 </select>
               </Field>
               <Field label={edit.sensor === "power_watts" ? "W" : "°C"}>
@@ -428,31 +428,31 @@ function RulesTab({ admin }: { admin: boolean }) {
               </Field>
             </div>
             <div className="grid grid-cols-3 gap-2">
-              <Field label="Hysterese">
+              <Field label={t("Hysteresis")}>
                 <input type="number" step="0.5" min="0" value={edit.hysteresis} onChange={(e) => setEdit({ ...edit, hysteresis: Number(e.target.value) })} />
               </Field>
-              <Field label={t("Zeitfenster")}>
+              <Field label={t("Time window")}>
                 <input type="time" value={edit.from ?? ""} onChange={(e) => setEdit({ ...edit, from: e.target.value })} />
               </Field>
-              <Field label="bis">
+              <Field label={t("until")}>
                 <input type="time" value={edit.to ?? ""} onChange={(e) => setEdit({ ...edit, to: e.target.value })} />
               </Field>
             </div>
             <div className="flex gap-4 flex-wrap text-[14px]">
               <label className="flex items-center gap-2">
                 <input type="checkbox" checked={!!edit.only_if_off} onChange={(e) => setEdit({ ...edit, only_if_off: e.target.checked, only_if_on: false })} />
-                {t("nur wenn aus")}
+                {t("only if off")}
               </label>
               <label className="flex items-center gap-2">
                 <input type="checkbox" checked={!!edit.only_if_on} onChange={(e) => setEdit({ ...edit, only_if_on: e.target.checked, only_if_off: false })} />
-                {t("nur wenn an")}
+                {t("only if on")}
               </label>
               <label className="flex items-center gap-2">
-                {t("Pause danach (min)")}
+                {t("Cooldown (min)")}
                 <input type="number" className="w-20" value={edit.cooldown_minutes} onChange={(e) => setEdit({ ...edit, cooldown_minutes: Number(e.target.value) })} />
               </label>
             </div>
-            <div className="text-[13px] font-medium">{t("Dann")}</div>
+            <div className="text-[13px] font-medium">{t("Then")}</div>
             <ActionEditor value={edit.action} scenes={scenes} onChange={(a) => setEdit({ ...edit, action: a })} />
             <div className="flex gap-2 justify-between mt-2">
               {edit.id ? (
@@ -470,9 +470,9 @@ function RulesTab({ admin }: { admin: boolean }) {
                 <span />
               )}
               <div className="flex gap-2">
-                <Button onClick={() => setEdit(null)}>{t("Abbrechen")}</Button>
+                <Button onClick={() => setEdit(null)}>{t("Cancel")}</Button>
                 <Button variant="primary" onClick={() => save(edit)}>
-                  {t("Speichern")}
+                  {t("Save")}
                 </Button>
               </div>
             </div>
@@ -493,13 +493,13 @@ export default function AutomationPage({ tab }: { tab?: string }) {
         value={cur}
         onChange={(v) => navigate(`/automation/${v}`, true)}
         options={[
-          { value: "schedules", label: <><CalendarClock size={15} /> {t("Wochenprogramm")}</> },
-          { value: "scenes", label: <><Sparkles size={15} /> {t("Szenen")}</> },
-          { value: "rules", label: <><Thermometer size={15} /> {t("Regeln")}</> },
+          { value: "schedules", label: <><CalendarClock size={15} /> {t("Weekly program")}</> },
+          { value: "scenes", label: <><Sparkles size={15} /> {t("Scenes")}</> },
+          { value: "rules", label: <><Thermometer size={15} /> {t("Rules")}</> },
         ]}
       />
       {cur === "scenes" ? <ScenesTab admin={admin} /> : cur === "rules" ? <RulesTab admin={admin} /> : <SchedulesTab admin={admin} />}
-      {!admin && <p className="text-[12px] text-muted text-center">Ändern nur als Administrator.</p>}
+      {!admin && <p className="text-[12px] text-muted text-center">{t("Only the administrator can make changes.")}</p>}
     </div>
   );
 }

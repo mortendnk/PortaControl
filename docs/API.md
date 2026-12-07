@@ -1,56 +1,59 @@
 # API
 
-REST unter `/api/v1`, JSON. Live-Updates als Server-Sent Events unter `/api/v1/events`.
+REST under `/api/v1`, JSON. Live updates as Server-Sent Events under `/api/v1/events`.
 
-## Zugriff
+## Access
 
-| Rolle | Wer | Darf |
+| Role | Who | May |
 |---|---|---|
-| admin | Header `X-API-Key: <key>` (oder `Authorization: Bearer <key>`), Login-Cookie, oder Heimnetz solange kein Passwort gesetzt ist | alles |
-| guest | Heimnetz (private Adressen), wenn „Steuern ohne Anmeldung“ an ist | lesen, steuern, Szenen anwenden, Timer |
+| admin | Header `X-API-Key: <key>` (or `Authorization: Bearer <key>`), login cookie, or the home network as long as no password is set | everything |
+| guest | Home network (private addresses) when "Control without login" is on | read, control, apply scenes, timers |
 
-API-Key: Weboberfläche › Einstellungen › Zugriff oder `portacontrol-cli apikey`.
+API key: web UI › Settings › Access, or `portacontrol-cli apikey`.
 
-## Wichtige Endpunkte
+Behind a reverse proxy, the client address is taken from `X-Forwarded-For` only if the request comes from an
+address listed in `trusted_proxies` (config.yaml); see [SECURITY.md](../SECURITY.md).
 
-| Methode | Pfad | Zweck |
+## Main endpoints
+
+| Method | Path | Purpose |
 |---|---|---|
-| GET | `/health` | `{ok, version, public_url}` (ohne Anmeldung) |
-| GET | `/devices` | alle Anlagen mit Zustand, Verbrauch heute, Verfügbarkeit der Funktionen |
-| POST | `/devices/{id}/control` | Änderung, z. B. `{"power":true,"mode":"cool","target_temperature":23,"fan_speed":102}` |
-| POST | `/devices/{id}/refresh` | sofort lesen |
-| GET | `/devices/{id}/diagnostics` | Diagnosewerte (Gruppen 1–7) |
-| GET | `/devices/{id}/history?hours=24` | Messpunkte |
+| GET | `/health` | `{ok, version, public_url}` (no login required) |
+| GET | `/devices` | all units with state, energy today, available features |
+| POST | `/devices/{id}/control` | change, e.g. `{"power":true,"mode":"cool","target_temperature":23,"fan_speed":102}` |
+| POST | `/devices/{id}/refresh` | read now |
+| GET | `/devices/{id}/diagnostics` | diagnostic values (groups 1–7) |
+| GET | `/devices/{id}/history?hours=24` | data points |
 | GET | `/devices/{id}/history.csv?days=30&comma=1` | CSV |
-| GET | `/devices/{id}/energy?period=day\|week\|month\|year&offset=0` | Verbrauch/Kosten je Stunde/Tag/Monat |
-| GET/PUT | `/devices/{id}/timers` | Server-Timer `{on_at, on_scene_id, off_at}` (RFC 3339) |
-| GET/POST/PUT/DELETE | `/scenes`, `/schedules`, `/rules` | Szenen, Wochenprogramm, Regeln |
-| POST | `/scenes/{id}/apply?device={id}` | Szene anwenden |
-| POST | `/setup/discover` | Suche im LAN `{target?, subnet?}` |
-| POST | `/setup/cloud/login` | Midea-Konto anmelden, Anlagen des Kontos |
-| POST | `/devices` | Anlage hinzufügen `{device_id, ip, port, from_cloud \| token+key \| cloud_only, name, room}` |
-| GET | `/backup` · POST `/setup/import` | Sicherung (Klimacontrol-kompatibel) |
-| GET/PUT | `/settings` | Strompreis, Intervalle, MQTT, Webhooks, Benachrichtigungen |
+| GET | `/devices/{id}/energy?period=day\|week\|month\|year&offset=0` | energy/cost per hour/day/month |
+| GET/PUT | `/devices/{id}/timers` | server timers `{on_at, on_scene_id, off_at}` (RFC 3339) |
+| GET/POST/PUT/DELETE | `/scenes`, `/schedules`, `/rules` | scenes, weekly schedules, rules |
+| POST | `/scenes/{id}/apply?device={id}` | apply a scene |
+| POST | `/setup/discover` | LAN discovery `{target?, subnet?}` |
+| POST | `/setup/cloud/login` | log in to a Midea account, list the account's units |
+| POST | `/devices` | add a unit `{device_id, ip, port, from_cloud \| token+key \| cloud_only, name, room}` |
+| GET | `/backup` · POST `/setup/import` | backup (Klimacontrol compatible) |
+| GET/PUT | `/settings` | electricity price, intervals, MQTT, webhooks, notifications |
 | GET | `/events` | SSE: `snapshot`, `device`, `devices`, `notice`, `log`, `scenes`, `automation`, `timers`, `settings` |
 
-### Steuerfelder (`Control`)
+### Control fields (`Control`)
 
-`power`, `mode` (auto, cool, dry, heat, fan), `target_temperature` (16–30), `fan_speed` (1–100, 102 = Auto),
-`swing`, `eco`, `turbo`, `sleep`, `purifier` (Ionisierer), `freeze_protection` (8 °C, nur Heizen),
-`on_timer_minutes` / `off_timer_minutes` (Gerätetimer, 0 = löschen), `outdoor_silent`, `self_clean`, `ieco`,
+`power`, `mode` (auto, cool, dry, heat, fan), `target_temperature` (16–30), `fan_speed` (1–100, 102 = auto),
+`swing`, `eco`, `turbo`, `sleep`, `purifier` (ionizer), `freeze_protection` (8 °C, heat only),
+`on_timer_minutes` / `off_timer_minutes` (device timer, 0 = clear), `outdoor_silent`, `self_clean`, `ieco`,
 `sound`, `rate_percent` (50, 75, 100), `display_on`.
 
-Nicht übernommene Änderungen (die Anlage meldet nach drei Versuchen einen anderen Stand) liefern HTTP 409 mit
-`{"error", "state"}`.
+Changes that are not applied (the unit still reports a different state after three attempts) return HTTP 409
+with `{"error", "state"}`.
 
 ## MQTT
 
-Präfix `portacontrol` (einstellbar):
+Prefix `portacontrol` (configurable):
 
-- `portacontrol/<id>/state` – JSON mit Zustand (retained)
+- `portacontrol/<id>/state` – JSON state (retained)
 - `portacontrol/<id>/availability` – `online`/`offline`
-- `portacontrol/<id>/set/<feld>` – `power`, `mode` (inkl. `off`, `fan_only`), `target_temperature`, `fan_mode`,
-  `swing_mode`, `preset_mode` (eco, boost, sleep, none), `outdoor_silent`, `ieco`, `purifier`, `display_on`,
-  `freeze_protection`, `sound`, `self_clean`, `rate_percent`, `scene` (Szenen-ID)
-- `portacontrol/<id>/set` – JSON wie `Control`
-- Home-Assistant-Discovery unter `homeassistant/…`
+- `portacontrol/<id>/set/<field>` – `power`, `mode` (including `off`, `fan_only`), `target_temperature`,
+  `fan_mode`, `swing_mode`, `preset_mode` (eco, boost, sleep, none), `outdoor_silent`, `ieco`, `purifier`,
+  `display_on`, `freeze_protection`, `sound`, `self_clean`, `rate_percent`, `scene` (scene ID)
+- `portacontrol/<id>/set` – JSON like `Control`
+- Home Assistant discovery under `homeassistant/…`

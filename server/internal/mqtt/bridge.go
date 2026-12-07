@@ -5,6 +5,7 @@ package mqtt
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/mortendnk/portacontrol/server/internal/i18n"
 	"log/slog"
 	"strconv"
 	"strings"
@@ -36,7 +37,7 @@ func (b *Bridge) Status() string {
 	defer b.mu.Unlock()
 
 	if b.status == "" {
-		return "aus"
+		return "off"
 	}
 
 	return b.status
@@ -64,7 +65,7 @@ func (b *Bridge) Reload() {
 	}
 
 	if !s.Enabled || s.Broker == "" {
-		b.setStatus("aus")
+		b.setStatus("off")
 		return
 	}
 
@@ -83,7 +84,7 @@ func (b *Bridge) Reload() {
 		SetWill(s.Prefix+"/bridge/availability", "offline", 1, true)
 
 	opts.SetOnConnectHandler(func(c paho.Client) {
-		b.setStatus("verbunden mit " + broker)
+		b.setStatus("connected to " + broker)
 		b.Log.Info("mqtt connected", "broker", broker)
 		c.Publish(s.Prefix+"/bridge/availability", 1, true, "online")
 		c.Subscribe(s.Prefix+"/+/set/+", 1, b.onCommand)
@@ -92,7 +93,7 @@ func (b *Bridge) Reload() {
 		b.announceAll()
 	})
 	opts.SetConnectionLostHandler(func(_ paho.Client, err error) {
-		b.setStatus("getrennt: " + err.Error())
+		b.setStatus("disconnected: " + err.Error())
 	})
 
 	c := paho.NewClient(opts)
@@ -100,7 +101,7 @@ func (b *Bridge) Reload() {
 	b.mu.Lock()
 	b.client = c
 	b.mu.Unlock()
-	b.setStatus("verbinde mit " + broker + " …")
+	b.setStatus("connecting to " + broker + " …")
 
 	c.Connect()
 }
@@ -274,6 +275,7 @@ func (b *Bridge) announce(v app.View) {
 	uid := "portacontrol_" + v.ID
 	dev := map[string]any{"identifiers": []string{uid}, "name": v.Name, "manufacturer": "Midea", "model": "PortaSplit",
 		"sw_version": "PortaControl " + version.Version, "suggested_area": v.Room}
+	tr := func(s string) string { return i18n.T(b.App.Lang(), s) }
 	avail := []map[string]string{{"topic": cfg.Prefix + "/bridge/availability"}, {"topic": p + "/availability"}}
 	state := p + "/state"
 
@@ -320,14 +322,14 @@ func (b *Bridge) announce(v app.View) {
 		pub("sensor", object, m)
 	}
 
-	sensor("indoor", "Innentemperatur", "{{ value_json.indoor_temperature }}", "°C", "temperature", "measurement")
-	sensor("outdoor", "Außentemperatur", "{{ value_json.outdoor_temperature }}", "°C", "temperature", "measurement")
-	sensor("power", "Leistung", "{{ value_json.power_watts }}", "W", "power", "measurement")
-	sensor("energy", "Verbrauch gesamt", "{{ value_json.total_energy_kwh }}", "kWh", "energy", "total_increasing")
-	sensor("today_kwh", "Verbrauch heute", "{{ value_json.today_kwh }}", "kWh", "energy", "")
-	sensor("error", "Fehlercode", "{{ value_json.error_code }}", "", "", "")
+	sensor("indoor", tr("Indoor temperature"), "{{ value_json.indoor_temperature }}", "°C", "temperature", "measurement")
+	sensor("outdoor", tr("Outdoor temperature"), "{{ value_json.outdoor_temperature }}", "°C", "temperature", "measurement")
+	sensor("power", tr("Power"), "{{ value_json.power_watts }}", "W", "power", "measurement")
+	sensor("energy", tr("Energy total"), "{{ value_json.total_energy_kwh }}", "kWh", "energy", "total_increasing")
+	sensor("today_kwh", tr("Energy today"), "{{ value_json.today_kwh }}", "kWh", "energy", "")
+	sensor("error", tr("Error code"), "{{ value_json.error_code }}", "", "", "")
 
-	pub("binary_sensor", "filter", map[string]any{"name": "Filter reinigen", "state_topic": state,
+	pub("binary_sensor", "filter", map[string]any{"name": tr("Clean the filter"), "state_topic": state,
 		"value_template": "{{ value_json.filter_alert }}", "device_class": "problem"})
 
 	sw := func(object, name, icon string) {
@@ -335,19 +337,19 @@ func (b *Bridge) announce(v app.View) {
 			"command_topic": p + "/set/" + object, "icon": icon})
 	}
 
-	sw("outdoor_silent", "Außengerät leise", "mdi:volume-off")
-	sw("ieco", "iECO", "mdi:leaf-circle")
-	sw("purifier", "Ionisierer", "mdi:creation")
-	sw("display_on", "Anzeige", "mdi:monitor")
-	sw("freeze_protection", "Frostschutz", "mdi:snowflake-thermometer")
-	sw("sound", "Signalton", "mdi:volume-high")
-	sw("swing", "Schwenken", "mdi:arrow-oscillating")
+	sw("outdoor_silent", tr("Quiet outdoor"), "mdi:volume-off")
+	sw("ieco", tr("iECO"), "mdi:leaf-circle")
+	sw("purifier", tr("Ionizer"), "mdi:creation")
+	sw("display_on", tr("Display"), "mdi:monitor")
+	sw("freeze_protection", tr("Frost protection"), "mdi:snowflake-thermometer")
+	sw("sound", tr("Beep"), "mdi:volume-high")
+	sw("swing", tr("Swing"), "mdi:arrow-oscillating")
 
-	pub("select", "rate_percent", map[string]any{"name": "Leistungsbegrenzung", "state_topic": state,
+	pub("select", "rate_percent", map[string]any{"name": tr("Power limit"), "state_topic": state,
 		"value_template": "{{ value_json.rate_percent }}", "command_topic": p + "/set/rate_percent",
 		"options": []string{"50", "75", "100"}, "icon": "mdi:gauge"})
 
-	pub("button", "self_clean", map[string]any{"name": "Selbstreinigung starten", "command_topic": p + "/set/self_clean",
+	pub("button", "self_clean", map[string]any{"name": tr("Start self cleaning"), "command_topic": p + "/set/self_clean",
 		"payload_press": "ON", "icon": "mdi:spray-bottle"})
 }
 

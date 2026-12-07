@@ -43,13 +43,13 @@ function DeviceCard({ d }: { d: Device }) {
           <div className="text-[12px] text-muted flex flex-wrap gap-x-2">
             {d.room && <span>{d.room}</span>}
             {!d.online ? (
-              <span className="text-danger">{t("nicht erreichbar")}</span>
+              <span className="text-danger">{t("unreachable")}</span>
             ) : on ? (
               <span>
                 {modeLabel(s?.mode)} · {fmtNum(s?.target_temperature, 0)} °C
               </span>
             ) : (
-              <span>{t("Aus")}</span>
+              <span>{t("Off")}</span>
             )}
           </div>
         </div>
@@ -63,22 +63,22 @@ function DeviceCard({ d }: { d: Device }) {
             "grid place-items-center w-11 h-11 rounded-full transition shrink-0 disabled:opacity-50",
             on ? "bg-accent text-on-accent" : "bg-surface2 text-muted border border-line",
           )}
-          aria-label={on ? t("Ausschalten") : t("Einschalten")}
+          aria-label={on ? t("Switch off") : t("Switch on")}
         >
           <Power size={20} />
         </button>
       </div>
 
       <div className="grid grid-cols-3 gap-2">
-        <Stat label={t("Innen")} value={fmtTemp(s?.indoor_temperature)} />
-        <Stat label={t("Außen")} value={fmtTemp(s?.outdoor_temperature)} />
-        <Stat label={t("Leistung")} value={s?.power_watts != null ? `${fmtNum(s.power_watts, 0)} W` : "–"} />
+        <Stat label={t("Indoor")} value={fmtTemp(s?.indoor_temperature)} />
+        <Stat label={t("Outdoor")} value={fmtTemp(s?.outdoor_temperature)} />
+        <Stat label={t("Power")} value={s?.power_watts != null ? `${fmtNum(s.power_watts, 0)} W` : "–"} />
       </div>
 
       <div className="flex items-center gap-2 text-[12px] text-muted">
         {d.today && (
           <span>
-            {t("Heute")}: {fmtNum(d.today.kwh, 2)} kWh · {fmtMoney(d.today.cost, d.today.currency)}
+            {t("Today")}: {fmtNum(d.today.kwh, 2)} kWh · {fmtMoney(d.today.cost, d.today.currency)}
           </span>
         )}
         <span className="ml-auto flex gap-1">
@@ -122,14 +122,14 @@ export default function Dashboard() {
     return (
       <Card>
         <Empty>
-          <p className="mb-4">{t("Noch keine Anlage eingerichtet.")}</p>
+          <p className="mb-4">{t("No device set up yet.")}</p>
           {me?.role === "admin" ? (
             <Button variant="primary" onClick={() => navigate("/settings/devices?add=1")}>
-              <Plus size={16} /> {t("Jetzt einrichten")}
+              <Plus size={16} /> {t("Set up now")}
             </Button>
           ) : (
             <Link to="/login" className="underline">
-              {t("Anmelden")}
+              {t("Log in")}
             </Link>
           )}
         </Empty>
@@ -140,10 +140,10 @@ export default function Dashboard() {
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        <Stat label={t("Aktiv")} value={`${on.length} / ${list.length}`} icon={<Power size={12} />} />
-        <Stat label={t("Leistung")} value={`${fmtNum(watts, 0)} W`} icon={<Zap size={12} />} />
-        <Stat label={t("Heute")} value={`${fmtNum(kwh, 2)} kWh`} />
-        <Stat label={t("Kosten")} value={fmtMoney(cost, currency)} sub={t("Heute")} />
+        <Stat label={t("Active")} value={`${on.length} / ${list.length}`} icon={<Power size={12} />} />
+        <Stat label={t("Power")} value={`${fmtNum(watts, 0)} W`} icon={<Zap size={12} />} />
+        <Stat label={t("Today")} value={`${fmtNum(kwh, 2)} kWh`} />
+        <Stat label={t("Cost")} value={fmtMoney(cost, currency)} sub={t("Today")} />
       </div>
 
       {scenes.length > 0 && (
@@ -155,7 +155,7 @@ export default function Dashboard() {
               onClick={async () => {
                 try {
                   await api(`/scenes/${s.id}/apply`, { method: "POST" });
-                  toast(s.name, t("erledigt"));
+                  toast(s.name, t("done"));
                 } catch (e: any) {
                   toast(s.name, e.message, true);
                 }

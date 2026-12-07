@@ -35,6 +35,7 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import io.github.mortendnk.portacontrol.MainActivity
 import io.github.mortendnk.portacontrol.PortaControlApp
+import io.github.mortendnk.portacontrol.R
 import io.github.mortendnk.portacontrol.data.Control
 import io.github.mortendnk.portacontrol.data.Device
 import io.github.mortendnk.portacontrol.data.Favorite
@@ -45,25 +46,25 @@ class ClimateWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val app = context.applicationContext as PortaControlApp
         val d = Favorite.device(app)?.second
-        provideContent { GlanceTheme { Content(d) } }
+        provideContent { GlanceTheme { Content(context, d) } }
     }
 
     @Composable
-    private fun Content(d: Device?) {
+    private fun Content(context: Context, d: Device?) {
         val s = d?.state
         Column(
             GlanceModifier.fillMaxSize().background(GlanceTheme.colors.widgetBackground).cornerRadius(20.dp).padding(12.dp)
                 .clickable(actionStartActivity<MainActivity>()),
         ) {
             if (d == null) {
-                Text("PortaControl", style = TextStyle(fontWeight = FontWeight.Bold, color = GlanceTheme.colors.onSurface))
-                Text("Nicht verbunden", style = TextStyle(fontSize = 12.sp, color = GlanceTheme.colors.onSurfaceVariant))
+                Text(context.getString(R.string.app_name), style = TextStyle(fontWeight = FontWeight.Bold, color = GlanceTheme.colors.onSurface))
+                Text(context.getString(R.string.not_connected), style = TextStyle(fontSize = 12.sp, color = GlanceTheme.colors.onSurfaceVariant))
                 return@Column
             }
             Text(d.name, maxLines = 1, style = TextStyle(fontWeight = FontWeight.Bold, color = GlanceTheme.colors.onSurface))
             Text(
                 (s?.indoor?.let { String.format(Locale.getDefault(), "%.1f °C", it) } ?: "–") +
-                    if (s?.power == true) " → ${s.target.toInt()} °C" else " · aus",
+                    if (s?.power == true) " → ${s.target.toInt()} °C" else " · " + context.getString(R.string.off_lower),
                 style = TextStyle(fontSize = 13.sp, color = GlanceTheme.colors.onSurfaceVariant),
             )
             Spacer(GlanceModifier.size(8.dp))
@@ -72,7 +73,7 @@ class ClimateWidget : GlanceAppWidget() {
                 Spacer(GlanceModifier.width(6.dp))
                 Pill("+", actionRunCallback<StepAction>(actionParametersOf(StepAction.delta to 1)))
                 Spacer(GlanceModifier.defaultWeight())
-                Pill(if (s?.power == true) "Aus" else "Ein", actionRunCallback<PowerAction>(), highlight = s?.power == true)
+                Pill(context.getString(if (s?.power == true) R.string.off else R.string.on), actionRunCallback<PowerAction>(), highlight = s?.power == true)
             }
         }
     }

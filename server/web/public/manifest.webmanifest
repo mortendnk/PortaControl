@@ -1,7 +1,7 @@
 {
   "name": "PortaControl",
   "short_name": "PortaControl",
-  "description": "Lokale Steuerung für Midea PortaSplit Klimaanlagen",
+  "description": "Local control for Midea PortaSplit air conditioners",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/mortendnk/portacontrol/server/internal/i18n"
 	"io"
 	"net"
 	"net/http"
@@ -33,11 +34,13 @@ type Server struct {
 	MQTTStatus func() string
 	started    time.Time
 	limiter    *loginLimiter
+	proxies    []*net.IPNet
 }
 
 // New creates the server.
 func New(a *app.App, web http.Handler) *Server {
-	return &Server{App: a, Web: web, started: time.Now(), limiter: &loginLimiter{fails: map[string][]time.Time{}}}
+	return &Server{App: a, Web: web, started: time.Now(), limiter: &loginLimiter{fails: map[string][]time.Time{}},
+		proxies: parseNets(a.Cfg.TrustedProxies)}
 }
 
 func writeJSON(w http.ResponseWriter, v any) {
@@ -638,7 +641,7 @@ func (s *Server) saveScene(w http.ResponseWriter, r *http.Request) {
 		sc.ID = store.NewID()
 	}
 
-	sc.Name = midea.CleanText(sc.Name, "Szene", 60)
+	sc.Name = midea.CleanText(sc.Name, i18n.T(s.App.Lang(), "Scene"), 60)
 
 	if err := app.Validate(sc.Control); err != nil {
 		fail(w, err)
@@ -747,7 +750,7 @@ func (s *Server) saveSchedule(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	sc.Name = midea.CleanText(sc.Name, "Programm", 60)
+	sc.Name = midea.CleanText(sc.Name, i18n.T(s.App.Lang(), "Program"), 60)
 
 	if err := s.App.Store.Put(store.CollSchedules, sc.ID, sc); err != nil {
 		fail(w, err)
@@ -765,7 +768,7 @@ func (s *Server) runSchedule(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := s.App.RunAction(sc.Action, sc.Devices, "Wochenprogramm "+sc.Name+" (manuell)"); err != nil {
+	if err := s.App.RunAction(sc.Action, sc.Devices, i18n.T(s.App.Lang(), "Weekly program %s (manual)", sc.Name)); err != nil {
 		fail(w, err)
 		return
 	}
@@ -806,7 +809,7 @@ func (s *Server) saveRule(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ru.Name = midea.CleanText(ru.Name, "Regel", 60)
+	ru.Name = midea.CleanText(ru.Name, i18n.T(s.App.Lang(), "Rule"), 60)
 
 	if err := s.App.Store.Put(store.CollRules, ru.ID, ru); err != nil {
 		fail(w, err)

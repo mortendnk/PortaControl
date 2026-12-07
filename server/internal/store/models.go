@@ -180,7 +180,7 @@ type Settings struct {
 func DefaultSettings() Settings {
 	return Settings{
 		PricePerKWh: 0.35, Currency: "EUR", PollSeconds: 30, FastPollSeconds: 5, IdleDisconnect: 8,
-		SampleSeconds: 60, HistoryDays: 400, GuestControl: true, Language: "de", TemperatureUnit: "C",
+		SampleSeconds: 60, HistoryDays: 400, GuestControl: true, Language: "en", TemperatureUnit: "C",
 		Beep: true, CO2GramsPerKWh: 380,
 		MQTT:   MQTTSettings{Prefix: "portacontrol", Discovery: true, DiscoveryPrefix: "homeassistant"},
 		Notify: NotifySettings{FilterAlert: true, ErrorCode: true, Offline: true},

@@ -141,10 +141,10 @@ fun Thermostat(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
             FilledTonalIconButton(onClick = { set(local - 1) }, enabled = enabled && local > min) {
-                Icon(Icons.Filled.Remove, "−1 °C")
+                Icon(Icons.Filled.Remove, stringResource(R.string.target_down))
             }
             FilledTonalIconButton(onClick = { set(local + 1) }, enabled = enabled && local < max) {
-                Icon(Icons.Filled.Add, "+1 °C")
+                Icon(Icons.Filled.Add, stringResource(R.string.target_up))
             }
         }
     }

@@ -29,7 +29,7 @@ export function useControl(id: string) {
       } else if (cur) {
         upsertDevice(cur);
       }
-      toast(t("Fehler"), e.message, true);
+      toast(t("Error"), e.message, true);
       return null;
     } finally {
       setBusy(false);

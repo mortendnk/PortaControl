@@ -64,6 +64,9 @@ fun OnboardingScreen(onConnected: (String, String) -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val found = remember { mutableStateListOf<FoundServer>() }
+    val wrongKey = stringResource(R.string.onboarding_wrong_key)
+    val badQr = stringResource(R.string.onboarding_bad_qr)
+    val scanPrompt = stringResource(R.string.onboarding_scan_prompt)
 
     LaunchedEffect(Unit) {
         withTimeoutOrNull(20_000) {
@@ -79,7 +82,7 @@ fun OnboardingScreen(onConnected: (String, String) -> Unit) {
             api.health()
             val me = api.me()
             if (me.role != "admin") {
-                error = ctx.getString(R.string.onboarding_wrong_key)
+                error = wrongKey
             } else {
                 onConnected(api.base, k)
             }
@@ -94,7 +97,7 @@ fun OnboardingScreen(onConnected: (String, String) -> Unit) {
         val text = res.contents ?: return@rememberLauncherForActivityResult
         val parsed = Api.parseLink(text)
         if (parsed == null) {
-            error = ctx.getString(R.string.onboarding_bad_qr)
+            error = badQr
         } else {
             url = parsed.first
             key = parsed.second
@@ -117,7 +120,7 @@ fun OnboardingScreen(onConnected: (String, String) -> Unit) {
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Filled.AcUnit, null, tint = MaterialTheme.colorScheme.onPrimary) }
             Spacer(Modifier.size(12.dp))
-            Text("PortaControl", fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.app_name), fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
         }
         Text(stringResource(R.string.onboarding_intro), color = MaterialTheme.colorScheme.onSurfaceVariant)
 
@@ -125,7 +128,7 @@ fun OnboardingScreen(onConnected: (String, String) -> Unit) {
             onClick = {
                 scanner.launch(
                     ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setBeepEnabled(false)
-                        .setOrientationLocked(false).setPrompt(ctx.getString(R.string.onboarding_scan_prompt)),
+                        .setOrientationLocked(false).setPrompt(scanPrompt),
                 )
             },
             modifier = Modifier.fillMaxWidth().height(52.dp),

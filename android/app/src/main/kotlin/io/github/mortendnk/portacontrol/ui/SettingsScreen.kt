@@ -107,7 +107,7 @@ fun SettingsScreen(app: PortaControlApp, prefs: Prefs) {
                 onClick = { scope.launch { app.settings.clearServer() } },
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(stringResource(R.string.disconnect)) }
-            Text("PortaControl ${BuildConfig.VERSION_NAME}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.app_name) + " " + BuildConfig.VERSION_NAME, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

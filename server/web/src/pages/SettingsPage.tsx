@@ -19,18 +19,27 @@ import {
 import { api, type CloudAppliance, type Device, type Discovered, type LogEntry, type Settings } from "../api";
 import { loadMe, sortedDevices, toast, useStore } from "../store";
 import { Badge, Button, Card, Empty, Field, Modal, Row, Segmented, Spinner, Toggle, cx, navigate } from "../ui";
-import { fmtDateTime, setLanguage, t } from "../i18n";
+import { LANGUAGES, fmtDateTime, setLanguage, t } from "../i18n";
 
 const SECTIONS = [
-  { id: "devices", label: "Anlagen", icon: Wind },
-  { id: "general", label: "Allgemein", icon: SlidersHorizontal },
-  { id: "notify", label: "Benachrichtigungen", icon: Bell },
-  { id: "integrations", label: "Integrationen", icon: Plug },
-  { id: "access", label: "Zugriff", icon: KeyRound },
-  { id: "backup", label: "Sicherung", icon: Database },
-  { id: "log", label: "Protokoll", icon: ListTree },
+  { id: "devices", label: "Devices", icon: Wind },
+  { id: "general", label: "General", icon: SlidersHorizontal },
+  { id: "notify", label: "Notifications", icon: Bell },
+  { id: "integrations", label: "Integrations", icon: Plug },
+  { id: "access", label: "Access", icon: KeyRound },
+  { id: "backup", label: "Backup", icon: Database },
+  { id: "log", label: "Log", icon: ListTree },
   { id: "system", label: "System", icon: Cpu },
 ];
+
+/** The server reports the MQTT state in English ("connected to …"). */
+function mqttStatus(s?: string) {
+  if (!s) return "";
+  for (const p of ["connected to", "connecting to", "disconnected:"]) {
+    if (s.startsWith(p)) return t(p) + s.slice(p.length);
+  }
+  return t(s);
+}
 
 // ---- Add device wizard -------------------------------------------------------
 
@@ -84,7 +93,7 @@ function AddDevice({ open, onClose }: { open: boolean; onClose: () => void }) {
     setErr("");
     try {
       const d = await api<Device>("/devices", { body });
-      toast(d.name, "eingerichtet");
+      toast(d.name, t("set up"));
       onClose();
       navigate(`/device/${d.id}`);
     } catch (e: any) {
@@ -93,23 +102,23 @@ function AddDevice({ open, onClose }: { open: boolean; onClose: () => void }) {
   };
 
   return (
-    <Modal open={open} onClose={onClose} title={t("Anlage hinzufügen")} wide>
+    <Modal open={open} onClose={onClose} title={t("Add device")} wide>
       {step === "start" && (
         <div className="flex flex-col gap-4">
           <p className="text-[14px] text-muted">
-            Die Anlage muss im selben Netz wie PortaControl sein (UDP 6445/20086 für die Suche, TCP 6444 für die Steuerung). Token und Schlüssel werden einmalig aus dem Midea-Konto (MSmartHome oder NetHome Plus) geholt; danach läuft alles lokal.
+            {t("The device must be on the same network as PortaControl (UDP 6445/20086 for discovery, TCP 6444 for control). Token and key are fetched once from the Midea account (MSmartHome or NetHome Plus); after that everything runs locally.")}
           </p>
           <div className="flex gap-2">
-            <input className="flex-1" placeholder="IP-Adresse (optional, sonst ganzes Netz)" value={target} onChange={(e) => setTarget(e.target.value)} />
+            <input className="flex-1" placeholder={t("IP address (optional, otherwise the whole network)")} value={target} onChange={(e) => setTarget(e.target.value)} />
             <Button variant="primary" onClick={() => search(false)}>
-              <Search size={16} /> {t("Suchen")}
+              <Search size={16} /> {t("Search")}
             </Button>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={() => search(true)}>Netz-Scan (jede Adresse)</Button>
-            <Button onClick={() => setStep("manual")}>Token/Schlüssel manuell</Button>
+            <Button onClick={() => search(true)}>{t("Network scan (every address)")}</Button>
+            <Button onClick={() => setStep("manual")}>{t("Enter token/key manually")}</Button>
             <Button onClick={() => setStep("cloud")}>
-              <Cloud size={15} /> Nur über Cloud
+              <Cloud size={15} /> {t("Cloud only")}
             </Button>
           </div>
         </div>
@@ -117,10 +126,10 @@ function AddDevice({ open, onClose }: { open: boolean; onClose: () => void }) {
 
       {step === "found" && (
         <div className="flex flex-col gap-3">
-          {found === null && <Spinner text="Suche im Netz (4 s) …" />}
+          {found === null && <Spinner text={t("Searching the network (4 s) …")} />}
           {found && found.length === 0 && (
             <Empty>
-              Keine Anlage gefunden. Ist die Anlage eingeschaltet und im WLAN? Im LXC muss das Netz gebrückt sein (vmbr0). Alternativ die IP eingeben oder den Netz-Scan probieren.
+              {t("No device found. Is the device powered and on Wi-Fi? In an LXC container the network must be bridged (vmbr0). Alternatively enter the IP or try the network scan.")}
             </Empty>
           )}
           {found?.map((d) => (
@@ -136,10 +145,10 @@ function AddDevice({ open, onClose }: { open: boolean; onClose: () => void }) {
               <div className="flex-1 min-w-0">
                 <div className="font-medium">{d.name}</div>
                 <div className="text-[12px] text-muted">
-                  {d.ip} · ID {d.device_id} · V{d.version} {!d.air_conditioner && "· kein Klimagerät?"}
+                  {d.ip} · ID {d.device_id} · V{d.version} {!d.air_conditioner && "· " + t("not an air conditioner?")}
                 </div>
               </div>
-              {d.known && <Badge tone="ok">eingerichtet</Badge>}
+              {d.known && <Badge tone="ok">{t("set up")}</Badge>}
             </button>
           ))}
 
@@ -149,20 +158,20 @@ function AddDevice({ open, onClose }: { open: boolean; onClose: () => void }) {
                 <Field label={t("Name")}>
                   <input value={name} onChange={(e) => setName(e.target.value)} />
                 </Field>
-                <Field label={t("Raum")}>
-                  <input value={room} onChange={(e) => setRoom(e.target.value)} placeholder="Schlafzimmer" />
+                <Field label={t("Room")}>
+                  <input value={room} onChange={(e) => setRoom(e.target.value)} placeholder={t("Bedroom")} />
                 </Field>
               </div>
               {cloudStatus?.configured ? (
-                <p className="text-[13px] text-muted">Midea-Konto: {cloudStatus.account}</p>
+                <p className="text-[13px] text-muted">{t("Midea account")}: {cloudStatus.account}</p>
               ) : (
                 <>
-                  <p className="text-[13px] text-muted">Midea-Konto (MSmartHome/NetHome Plus) für den einmaligen Abruf von Token und Schlüssel:</p>
+                  <p className="text-[13px] text-muted">{t("Midea account (MSmartHome/NetHome Plus) to fetch token and key once:")}</p>
                   <div className="grid grid-cols-2 gap-2">
-                    <input placeholder="E-Mail" value={account} onChange={(e) => setAccount(e.target.value)} autoComplete="username" />
-                    <input type="password" placeholder={t("Passwort")} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+                    <input placeholder={t("E-mail")} value={account} onChange={(e) => setAccount(e.target.value)} autoComplete="username" />
+                    <input type="password" placeholder={t("Password")} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
                   </div>
-                  <Button onClick={login}>Konto prüfen</Button>
+                  <Button onClick={login}>{t("Check account")}</Button>
                 </>
               )}
               <Button
@@ -170,18 +179,18 @@ function AddDevice({ open, onClose }: { open: boolean; onClose: () => void }) {
                 disabled={!cloudStatus?.configured}
                 onClick={() => add({ from_cloud: true, ip: pick.ip, port: pick.port, device_id: pick.device_id, sn: pick.sn, name, room })}
               >
-                Token holen und einrichten
+                {t("Fetch token and set up")}
               </Button>
               <Button onClick={() => {
                 setManual({ ...manual, ip: pick.ip, port: pick.port, device_id: pick.device_id });
                 setStep("manual");
               }}>
-                Stattdessen Token/Schlüssel eingeben
+                {t("Enter token/key instead")}
               </Button>
             </div>
           )}
           <Button variant="ghost" onClick={() => setStep("start")}>
-            Zurück
+            {t("Back")}
           </Button>
         </div>
       )}
@@ -189,7 +198,7 @@ function AddDevice({ open, onClose }: { open: boolean; onClose: () => void }) {
       {step === "manual" && (
         <div className="flex flex-col gap-3">
           <p className="text-[13px] text-muted">
-            Token (128 Hex-Zeichen) und Schlüssel (64 Hex-Zeichen) z. B. aus einer Klimacontrol-Sicherung, msmart-ng (<code>msmart-ng discover</code>) oder <code>portacontrol-cli token</code>.
+            {t("Token (128 hex characters) and key (64 hex characters), e.g. from a Klimacontrol backup, msmart-ng ({cmd1}) or {cmd2}.", { cmd1: "msmart-ng discover", cmd2: "portacontrol-cli token" })}
           </p>
           <div className="grid grid-cols-3 gap-2">
             <Field label="IP">
@@ -198,7 +207,7 @@ function AddDevice({ open, onClose }: { open: boolean; onClose: () => void }) {
             <Field label="Port">
               <input type="number" value={manual.port} onChange={(e) => setManual({ ...manual, port: Number(e.target.value) })} />
             </Field>
-            <Field label="Geräte-ID">
+            <Field label={t("Device ID")}>
               <input value={manual.device_id} onChange={(e) => setManual({ ...manual, device_id: e.target.value })} />
             </Field>
           </div>
@@ -212,14 +221,14 @@ function AddDevice({ open, onClose }: { open: boolean; onClose: () => void }) {
             <Field label={t("Name")}>
               <input value={name} onChange={(e) => setName(e.target.value)} placeholder="PortaSplit" />
             </Field>
-            <Field label={t("Raum")}>
+            <Field label={t("Room")}>
               <input value={room} onChange={(e) => setRoom(e.target.value)} />
             </Field>
           </div>
           <div className="flex gap-2 justify-end">
-            <Button onClick={() => setStep("start")}>Zurück</Button>
+            <Button onClick={() => setStep("start")}>{t("Back")}</Button>
             <Button variant="primary" onClick={() => add({ ...manual, name, room })}>
-              Prüfen und einrichten
+              {t("Verify and set up")}
             </Button>
           </div>
         </div>
@@ -228,16 +237,16 @@ function AddDevice({ open, onClose }: { open: boolean; onClose: () => void }) {
       {step === "cloud" && (
         <div className="flex flex-col gap-3">
           <p className="text-[13px] text-muted">
-            Ohne lokale Verbindung, nur über die Midea-Cloud (z. B. Anlage in einem anderen Netz). Langsamer, braucht Internet.
+            {t("Without a local connection, only through the Midea cloud (e.g. a device on another network). Slower and needs internet.")}
           </p>
           {!cloudStatus?.configured || !appliances ? (
             <>
               <div className="grid grid-cols-2 gap-2">
-                <input placeholder="E-Mail" value={account} onChange={(e) => setAccount(e.target.value)} />
-                <input type="password" placeholder={t("Passwort")} value={password} onChange={(e) => setPassword(e.target.value)} />
+                <input placeholder={t("E-mail")} value={account} onChange={(e) => setAccount(e.target.value)} />
+                <input type="password" placeholder={t("Password")} value={password} onChange={(e) => setPassword(e.target.value)} />
               </div>
               <Button variant="primary" onClick={login}>
-                Anmelden und Anlagen laden
+                {t("Log in and load devices")}
               </Button>
             </>
           ) : null}
@@ -246,14 +255,14 @@ function AddDevice({ open, onClose }: { open: boolean; onClose: () => void }) {
               <div className="flex-1">
                 <div className="font-medium">{a.name}</div>
                 <div className="text-[12px] text-muted">
-                  ID {a.device_id} · {a.online ? "online" : "offline"}
+                  ID {a.device_id} · {a.online ? t("online") : t("offline")}
                 </div>
               </div>
-              <Button onClick={() => add({ cloud_only: true, device_id: a.device_id, name: a.name, room })}>{t("Hinzufügen")}</Button>
+              <Button onClick={() => add({ cloud_only: true, device_id: a.device_id, name: a.name, room })}>{t("Add")}</Button>
             </div>
           ))}
           <Button variant="ghost" onClick={() => setStep("start")}>
-            Zurück
+            {t("Back")}
           </Button>
         </div>
       )}
@@ -284,36 +293,36 @@ function DeviceEditor({ d, onClose }: { d: Device; onClose: () => void }) {
         <Field label={t("Name")}>
           <input value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} />
         </Field>
-        <Field label={t("Raum")}>
+        <Field label={t("Room")}>
           <input value={v.room} onChange={(e) => setV({ ...v, room: e.target.value })} />
         </Field>
-        <Field label={t("Adresse")}>
+        <Field label={t("Address")}>
           <input value={v.ip} onChange={(e) => setV({ ...v, ip: e.target.value })} />
         </Field>
         <Field label="Port">
           <input type="number" value={v.port} onChange={(e) => setV({ ...v, port: Number(e.target.value) })} />
         </Field>
       </div>
-      <Field label={t("Verbindung")} hint={!d.has_cloud ? "Cloud-Rückfall braucht ein Midea-Konto (beim Hinzufügen anmelden)." : undefined}>
+      <Field label={t("Connection")} hint={!d.has_cloud ? t("Cloud fallback needs a Midea account (log in when adding a device).") : undefined}>
         <Segmented
           value={v.connection}
           onChange={(c) => setV({ ...v, connection: c })}
           options={[
-            { value: "auto", label: t("Automatisch (WLAN zuerst)") },
-            { value: "lan", label: t("Nur WLAN") },
-            { value: "cloud", label: t("Nur Cloud") },
+            { value: "auto", label: t("Automatic (LAN first)") },
+            { value: "lan", label: t("LAN only") },
+            { value: "cloud", label: t("Cloud only") },
           ]}
         />
       </Field>
       <div className="grid grid-cols-2 gap-2">
-        <Field label="Min. Soll (Kindersicherung)" hint="0 = ohne">
+        <Field label={t("Min. target (child lock)")} hint={t("0 = none")}>
           <input type="number" min={0} max={30} value={v.min_target} onChange={(e) => setV({ ...v, min_target: Number(e.target.value) })} />
         </Field>
-        <Field label="Max. Soll" hint="0 = ohne">
+        <Field label={t("Max. target")} hint={t("0 = none")}>
           <input type="number" min={0} max={30} value={v.max_target} onChange={(e) => setV({ ...v, max_target: Number(e.target.value) })} />
         </Field>
       </div>
-      <Row label="Für Gäste sperren" hint="Ohne Admin-Anmeldung nur anzeigen, nicht steuern.">
+      <Row label={t("Lock for guests")} hint={t("Without admin login: view only, no control.")}>
         <Toggle on={v.locked} onChange={(x) => setV({ ...v, locked: x })} />
       </Row>
       <div className="flex flex-wrap gap-2">
@@ -321,27 +330,27 @@ function DeviceEditor({ d, onClose }: { d: Device; onClose: () => void }) {
           onClick={async () => {
             try {
               await api(`/devices/${d.id}/relocate`, { method: "POST" });
-              toast(d.name, "Adresse aktualisiert");
+              toast(d.name, t("Address updated"));
               onClose();
             } catch (e: any) {
               setErr(e.message);
             }
           }}
         >
-          <RefreshCw size={15} /> Adresse neu suchen
+          <RefreshCw size={15} /> {t("Find address again")}
         </Button>
         <Button onClick={async () => setCreds(await api(`/devices/${d.id}/credentials`))}>
-          <KeyRound size={15} /> Token/Schlüssel zeigen
+          <KeyRound size={15} /> {t("Show token/key")}
         </Button>
         <Button
           variant="danger"
           onClick={async () => {
-            if (!confirm(`${d.name} entfernen? Der Verlauf bleibt erhalten, falls die Anlage erneut hinzugefügt wird.`)) return;
+            if (!confirm(t("Remove {name}? The history is kept in case the device is added again.", { name: d.name }))) return;
             await api(`/devices/${d.id}`, { method: "DELETE" });
             onClose();
           }}
         >
-          <Trash2 size={15} /> {t("Löschen")}
+          <Trash2 size={15} /> {t("Delete")}
         </Button>
       </div>
       {creds && (
@@ -352,9 +361,9 @@ function DeviceEditor({ d, onClose }: { d: Device; onClose: () => void }) {
       )}
       {err && <div className="text-danger text-[13px]">{err}</div>}
       <div className="flex gap-2 justify-end">
-        <Button onClick={onClose}>{t("Abbrechen")}</Button>
+        <Button onClick={onClose}>{t("Cancel")}</Button>
         <Button variant="primary" onClick={save}>
-          {t("Speichern")}
+          {t("Save")}
         </Button>
       </div>
     </div>
@@ -374,8 +383,8 @@ function DevicesSection() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Card title={t("Anlagen")} action={<Button variant="primary" onClick={() => setAdding(true)}><Plus size={16} /> {t("Hinzufügen")}</Button>}>
-        {list.length === 0 && <Empty>{t("Noch keine Anlage eingerichtet.")}</Empty>}
+      <Card title={t("Devices")} action={<Button variant="primary" onClick={() => setAdding(true)}><Plus size={16} /> {t("Add")}</Button>}>
+        {list.length === 0 && <Empty>{t("No device set up yet.")}</Empty>}
         {list.map((d) => (
           <div key={d.id} className="flex items-center gap-3 py-3 border-b border-line last:border-0">
             <Wind size={18} className={d.online ? "text-accent" : "text-muted"} />
@@ -384,29 +393,29 @@ function DevicesSection() {
                 {d.name} {d.simulated && <Badge>Demo</Badge>}
               </div>
               <div className="text-[12px] text-muted">
-                {d.ip || "Cloud"} · ID {d.id} · {d.connection} · {d.online ? `${t("verbunden")} (${d.path})` : t("nicht erreichbar")}
+                {d.ip || "Cloud"} · ID {d.id} · {d.connection} · {d.online ? `${t("connected")} (${d.path})` : t("unreachable")}
               </div>
             </div>
             <Button variant="ghost" onClick={() => setEdit(d)}>
-              {t("Bearbeiten")}
+              {t("Edit")}
             </Button>
           </div>
         ))}
       </Card>
-      <Card title="Midea-Konto">
+      <Card title={t("Midea account")}>
         {cloud?.configured ? (
-          <Row label={cloud.account} hint="Für Token-Abruf, Cloud-Rückfall unterwegs und Anlagen ohne lokale Verbindung.">
+          <Row label={cloud.account} hint={t("For fetching tokens, cloud fallback and devices without a local connection.")}>
             <Button
               onClick={async () => {
                 await api("/setup/cloud/logout", { method: "POST" });
                 setCloud({ account: "", configured: false });
               }}
             >
-              {t("Abmelden")}
+              {t("Log out")}
             </Button>
           </Row>
         ) : (
-          <p className="text-[13px] text-muted">Nicht angemeldet. Die Anmeldung erfolgt beim Hinzufügen einer Anlage; nötig nur für den Token-Abruf und Cloud-Zugriff.</p>
+          <p className="text-[13px] text-muted">{t("Not logged in. You log in when adding a device; only needed to fetch tokens and for cloud access.")}</p>
         )}
       </Card>
       <AddDevice open={adding} onClose={() => setAdding(false)} />
@@ -428,9 +437,9 @@ function useSettings() {
   const save = async (s: Settings) => {
     try {
       setData(await api("/settings", { method: "PUT", body: s }));
-      toast(t("Speichern"), t("erledigt"));
+      toast(t("Save"), t("done"));
     } catch (e: any) {
-      toast(t("Fehler"), e.message, true);
+      toast(t("Error"), e.message, true);
     }
   };
   return { data, save, setData };
@@ -445,44 +454,53 @@ function GeneralSection() {
   if (!s) return <Spinner />;
   return (
     <div className="flex flex-col gap-4">
-      <Card title={t("Allgemein")}>
+      <Card title={t("General")}>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          <Field label={`${t("Strompreis")} / kWh`}>
+          <Field label={`${t("Electricity price")} / kWh`}>
             <input type="number" step="0.01" value={s.price_per_kwh} onChange={(e) => setS({ ...s, price_per_kwh: Number(e.target.value) })} />
           </Field>
-          <Field label={t("Währung")}>
+          <Field label={t("Currency")}>
             <input value={s.currency} onChange={(e) => setS({ ...s, currency: e.target.value.toUpperCase().slice(0, 3) })} />
           </Field>
-          <Field label="CO₂ g/kWh" hint="Strommix (DE ≈ 380)">
+          <Field label="CO₂ g/kWh" hint={t("Grid mix (DE ≈ 380)")}>
             <input type="number" value={s.co2_grams_per_kwh} onChange={(e) => setS({ ...s, co2_grams_per_kwh: Number(e.target.value) })} />
           </Field>
-          <Field label={t("Abfrageintervall (s)")} hint="ohne offene Oberfläche">
+          <Field label={t("Poll interval (s)")} hint={t("while nobody is watching")}>
             <input type="number" min={5} value={s.poll_seconds} onChange={(e) => setS({ ...s, poll_seconds: Number(e.target.value) })} />
           </Field>
-          <Field label="Intervall live (s)" hint="solange jemand zuschaut">
+          <Field label={t("Live interval (s)")} hint={t("while someone is watching")}>
             <input type="number" min={2} value={s.fast_poll_seconds} onChange={(e) => setS({ ...s, fast_poll_seconds: Number(e.target.value) })} />
           </Field>
-          <Field label={t("Gerät trennen nach (s)")} hint="gibt die Anlage für die Midea-App frei">
+          <Field label={t("Disconnect after (s)")} hint={t("frees the device for the Midea app")}>
             <input type="number" min={2} value={s.idle_disconnect_seconds} onChange={(e) => setS({ ...s, idle_disconnect_seconds: Number(e.target.value) })} />
           </Field>
-          <Field label="Verlauf speichern (Tage)">
+          <Field label={t("Keep history (days)")}>
             <input type="number" min={7} value={s.history_days} onChange={(e) => setS({ ...s, history_days: Number(e.target.value) })} />
           </Field>
-          <Field label="Messpunkt alle (s)">
+          <Field label={t("Sample every (s)")}>
             <input type="number" min={10} value={s.sample_seconds} onChange={(e) => setS({ ...s, sample_seconds: Number(e.target.value) })} />
           </Field>
         </div>
-        <Row label={t("Signalton")} hint="Piepton der Anlage bei Befehlen">
+        <Row label={t("Beep")} hint={t("The device beeps on commands")}>
           <Toggle on={s.beep} onChange={(v) => setS({ ...s, beep: v })} />
+        </Row>
+        <Row label={t("Server language")} hint={t("For push notifications, the log and Home Assistant entity names.")}>
+          <select value={s.language} onChange={(e) => setS({ ...s, language: e.target.value })}>
+            {LANGUAGES.map((l) => (
+              <option key={l.code} value={l.code}>
+                {l.name}
+              </option>
+            ))}
+          </select>
         </Row>
         <div className="flex justify-end mt-3">
           <Button variant="primary" onClick={() => save(s)}>
-            {t("Speichern")}
+            {t("Save")}
           </Button>
         </div>
       </Card>
-      <Card title="Darstellung (dieses Gerät)">
-        <Row label={t("Design")}>
+      <Card title={t("Appearance (this browser)")}>
+        <Row label={t("Theme")}>
           <Segmented
             value={theme}
             onChange={(v) => {
@@ -492,13 +510,13 @@ function GeneralSection() {
               else document.documentElement.dataset.theme = v;
             }}
             options={[
-              { value: "auto", label: "Auto" },
-              { value: "light", label: t("Hell") },
-              { value: "dark", label: t("Dunkel") },
+              { value: "auto", label: t("Auto") },
+              { value: "light", label: t("Light") },
+              { value: "dark", label: t("Dark") },
             ]}
           />
         </Row>
-        <Row label={t("Sprache")}>
+        <Row label={t("Language")}>
           <Segmented
             value={lang}
             onChange={(v) => {
@@ -507,11 +525,7 @@ function GeneralSection() {
               setLanguage(v);
               location.reload();
             }}
-            options={[
-              { value: "auto", label: "Auto" },
-              { value: "de", label: "Deutsch" },
-              { value: "en", label: "English" },
-            ]}
+            options={[{ value: "auto", label: t("Auto") }, ...LANGUAGES.map((l) => ({ value: l.code, label: l.name }))]}
           />
         </Row>
       </Card>
@@ -527,37 +541,37 @@ function NotifySection() {
   const n = s.notify;
   const set = (p: Partial<Settings["notify"]>) => setS({ ...s, notify: { ...n, ...p } });
   return (
-    <Card title={t("Benachrichtigungen")}>
+    <Card title={t("Notifications")}>
       <p className="text-[13px] text-muted mb-3">
-        Meldungen erscheinen in der Oberfläche und der App. Für Push aufs Handy ein ntfy-Thema angeben (App „ntfy“, z. B. <code>https://ntfy.sh/mein-geheimes-thema</code> oder ein eigener ntfy-Server).
+        {t("Notices appear in the web UI and the app. For push notifications to your phone, enter an ntfy topic (ntfy app, e.g. {example} or your own ntfy server).", { example: "https://ntfy.sh/my-secret-topic" })}
       </p>
-      <Field label="ntfy-URL">
+      <Field label={t("ntfy URL")}>
         <input value={n.ntfy_url} onChange={(e) => set({ ntfy_url: e.target.value })} placeholder="https://ntfy.sh/..." />
       </Field>
       <div className="mt-2">
-        <Row label="Filter reinigen">
+        <Row label={t("Clean the filter")}>
           <Toggle on={n.filter_alert} onChange={(v) => set({ filter_alert: v })} />
         </Row>
-        <Row label="Fehlercodes">
+        <Row label={t("Error codes")}>
           <Toggle on={n.error_code} onChange={(v) => set({ error_code: v })} />
         </Row>
-        <Row label="Anlage nicht erreichbar / wieder da">
+        <Row label={t("Device unreachable / back")}>
           <Toggle on={n.offline} onChange={(v) => set({ offline: v })} />
         </Row>
-        <Row label="Automatik ausgeführt" hint="Timer, Wochenprogramm, Regeln (Fehler werden immer gemeldet)">
+        <Row label={t("Automation ran")} hint={t("Timers, weekly program, rules (failures are always reported)")}>
           <Toggle on={n.automation} onChange={(v) => set({ automation: v })} />
         </Row>
-        <Row label="Temperatur-Alarm über (°C)" hint="leer = aus">
+        <Row label={t("Temperature alarm above (°C)")} hint={t("empty = off")}>
           <input type="number" className="w-24" value={n.temp_alarm_max ?? ""} onChange={(e) => set({ temp_alarm_max: e.target.value === "" ? null : Number(e.target.value) })} />
         </Row>
-        <Row label="Temperatur-Alarm unter (°C)">
+        <Row label={t("Temperature alarm below (°C)")}>
           <input type="number" className="w-24" value={n.temp_alarm_min ?? ""} onChange={(e) => set({ temp_alarm_min: e.target.value === "" ? null : Number(e.target.value) })} />
         </Row>
       </div>
       <div className="flex justify-end gap-2 mt-3">
-        <Button onClick={() => api("/settings/test-notify", { method: "POST" })}>{t("Testnachricht senden")}</Button>
+        <Button onClick={() => api("/settings/test-notify", { method: "POST" })}>{t("Send test message")}</Button>
         <Button variant="primary" onClick={() => save(s)}>
-          {t("Speichern")}
+          {t("Save")}
         </Button>
       </div>
     </Card>
@@ -574,36 +588,36 @@ function IntegrationsSection() {
   const hooks = s.webhooks ?? [];
   return (
     <div className="flex flex-col gap-4">
-      <Card title="MQTT / Home Assistant" action={<Badge tone={data?.mqtt_status.startsWith("verbunden") ? "ok" : "muted"}>{data?.mqtt_status}</Badge>}>
+      <Card title="MQTT / Home Assistant" action={<Badge tone={data?.mqtt_status.startsWith("connected") ? "ok" : "muted"}>{mqttStatus(data?.mqtt_status)}</Badge>}>
         <p className="text-[13px] text-muted mb-3">
-          Mit Discovery erscheint jede Anlage in Home Assistant als Klimagerät mit Sensoren (Temperaturen, Leistung, Verbrauch), Schaltern (Außen leise, iECO, Ionisierer, Anzeige …), Leistungsbegrenzung und Selbstreinigung. Befehle: <code>{m.prefix}/&lt;id&gt;/set/&lt;feld&gt;</code> oder JSON an <code>{m.prefix}/&lt;id&gt;/set</code>.
+          {t("With discovery every device appears in Home Assistant as a climate entity with sensors (temperatures, power, energy), switches (quiet outdoor, iECO, ionizer, display …), power limit and self clean. Commands: {topic1} or JSON to {topic2}.", { topic1: `${m.prefix}/<id>/set/<field>`, topic2: `${m.prefix}/<id>/set` })}
         </p>
-        <Row label="Aktiv">
+        <Row label={t("Active")}>
           <Toggle on={m.enabled} onChange={(v) => setM({ enabled: v })} />
         </Row>
         <div className="grid grid-cols-2 gap-3 mt-2">
           <Field label="Broker">
             <input value={m.broker} onChange={(e) => setM({ broker: e.target.value })} placeholder="tcp://192.168.1.10:1883" />
           </Field>
-          <Field label="Präfix">
+          <Field label={t("Prefix")}>
             <input value={m.prefix} onChange={(e) => setM({ prefix: e.target.value })} />
           </Field>
-          <Field label="Benutzer">
+          <Field label={t("User")}>
             <input value={m.username} onChange={(e) => setM({ username: e.target.value })} />
           </Field>
-          <Field label={t("Passwort")} hint={data?.mqtt_password_set ? "gespeichert – leer lassen zum Behalten" : undefined}>
+          <Field label={t("Password")} hint={data?.mqtt_password_set ? t("stored – leave empty to keep") : undefined}>
             <input type="password" value={m.password ?? ""} onChange={(e) => setM({ password: e.target.value })} />
           </Field>
         </div>
-        <Row label="Home-Assistant-Discovery">
+        <Row label={t("Home Assistant discovery")}>
           <Toggle on={m.discovery} onChange={(v) => setM({ discovery: v })} />
         </Row>
       </Card>
       <Card title="Webhooks" action={<Button onClick={() => setS({ ...s, webhooks: [...hooks, { id: "", url: "", events: [], enabled: true }] })}><Plus size={15} /></Button>}>
         <p className="text-[13px] text-muted mb-3">
-          HTTP POST mit JSON <code>{"{event, data, time}"}</code> bei Zustandsänderungen („state“) und Meldungen („notice“).
+          {t("HTTP POST with JSON {body} on state changes (\"state\") and notices (\"notice\").", { body: "{event, data, time}" })}
         </p>
-        {hooks.length === 0 && <Empty>Keine Webhooks.</Empty>}
+        {hooks.length === 0 && <Empty>{t("No webhooks.")}</Empty>}
         {hooks.map((w, i) => (
           <div key={i} className="flex items-center gap-2 py-2">
             <Toggle on={w.enabled} onChange={(v) => setS({ ...s, webhooks: hooks.map((x, j) => (j === i ? { ...x, enabled: v } : x)) })} />
@@ -612,7 +626,7 @@ function IntegrationsSection() {
               value={(w.events ?? []).join(",")}
               onChange={(e) => setS({ ...s, webhooks: hooks.map((x, j) => (j === i ? { ...x, events: e.target.value ? e.target.value.split(",") : [] } : x)) })}
             >
-              <option value="">alle</option>
+              <option value="">{t("all")}</option>
               <option value="state">state</option>
               <option value="notice">notice</option>
             </select>
@@ -624,7 +638,7 @@ function IntegrationsSection() {
       </Card>
       <div className="flex justify-end">
         <Button variant="primary" onClick={() => save(s)}>
-          {t("Speichern")}
+          {t("Save")}
         </Button>
       </div>
     </div>
@@ -649,9 +663,9 @@ function AccessSection() {
   const [link, setLink] = useState<{ url: string; api_key: string; link: string } | null>(null);
   return (
     <div className="flex flex-col gap-4">
-      <Card title={t("Android-App verbinden")} action={<Smartphone size={18} className="text-muted" />}>
+      <Card title={t("Connect Android app")} action={<Smartphone size={18} className="text-muted" />}>
         <p className="text-[13px] text-muted mb-3">
-          PortaControl-App installieren (APK aus den GitHub-Releases), „QR-Code scannen“ wählen. Die App findet den Server im Heimnetz auch selbst (mDNS).
+          {t("Install the PortaControl app (APK from the GitHub releases) and choose \"Scan QR code\". The app also finds the server on the home network by itself (mDNS).")}
         </p>
         {link ? (
           <div className="flex flex-col sm:flex-row gap-4 items-start">
@@ -662,36 +676,36 @@ function AccessSection() {
                 <div className="font-mono break-all">{link.url}</div>
               </div>
               <div>
-                <b>API-Key</b>
+                <b>{t("API key")}</b>
                 <div className="font-mono break-all">{link.api_key}</div>
               </div>
               <Button
                 onClick={async () => {
-                  if (!confirm("Neuen API-Key erzeugen? Verbundene Apps müssen neu gekoppelt werden.")) return;
+                  if (!confirm(t("Create a new API key? Connected apps must be paired again."))) return;
                   setLink(await api("/system/api-key/rotate", { method: "POST" }));
                 }}
               >
-                Neuen Key erzeugen
+                {t("Create new key")}
               </Button>
             </div>
           </div>
         ) : (
           <Button variant="primary" onClick={async () => setLink(await api("/system/app-link"))}>
-            QR-Code anzeigen
+            {t("Show QR code")}
           </Button>
         )}
       </Card>
-      <Card title={t("Zugriff")}>
+      <Card title={t("Access")}>
         {data && (
-          <Row label={t("Steuern ohne Anmeldung im Heimnetz")} hint="Alle im Heimnetz dürfen bedienen; Einstellungen nur mit Passwort. Aus = immer Anmeldung nötig.">
+          <Row label={t("Control without login on the home network")} hint={t("Everyone on the home network may operate the devices; settings need the password. Off = login always required.")}>
             <Toggle on={data.settings.guest_control} onChange={(v) => save({ ...data.settings, guest_control: v })} />
           </Row>
         )}
         <div className="mt-3 flex flex-col gap-2">
-          <div className="text-[14px] font-medium">Administrator-Passwort {me?.password_set ? "ändern" : "festlegen"}</div>
-          {!me?.password_set && <div className="text-[13px] text-warn">Noch kein Passwort: alle im Heimnetz haben Administratorrechte.</div>}
+          <div className="text-[14px] font-medium">{me?.password_set ? t("Change administrator password") : t("Set administrator password")}</div>
+          {!me?.password_set && <div className="text-[13px] text-warn">{t("No password yet: everyone on the home network has administrator rights.")}</div>}
           <div className="flex gap-2">
-            <input type="password" className="flex-1" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="mind. 6 Zeichen" autoComplete="new-password" />
+            <input type="password" className="flex-1" value={pw} onChange={(e) => setPw(e.target.value)} placeholder={t("at least 6 characters")} autoComplete="new-password" />
             <Button
               variant="primary"
               disabled={pw.length < 6}
@@ -700,13 +714,13 @@ function AccessSection() {
                   await api("/auth/password", { body: { password: pw } });
                   setPw("");
                   await loadMe();
-                  toast(t("Passwort"), t("erledigt"));
+                  toast(t("Password"), t("done"));
                 } catch (e: any) {
-                  toast(t("Fehler"), e.message, true);
+                  toast(t("Error"), e.message, true);
                 }
               }}
             >
-              {t("Speichern")}
+              {t("Save")}
             </Button>
           </div>
           <Button
@@ -717,7 +731,7 @@ function AccessSection() {
               navigate("/");
             }}
           >
-            {t("Abmelden")}
+            {t("Log out")}
           </Button>
         </div>
       </Card>
@@ -728,15 +742,15 @@ function AccessSection() {
 function BackupSection() {
   const fileRef = useRef<HTMLInputElement>(null);
   return (
-    <Card title={t("Sicherung")}>
+    <Card title={t("Backup")}>
       <p className="text-[13px] text-muted mb-3">
-        Enthält Anlagen mit Token/Schlüssel, Szenen, Wochenprogramm, Regeln und Einstellungen (ohne Verlauf). Das Format ist kompatibel mit Klimacontrol – eine Klimacontrol-Sicherung („Zugangsdaten sichern …“) kann hier eingelesen werden. Die Datei gehört nicht in einen Cloud-Ordner.
+        {t("Contains devices with token/key, scenes, weekly program, rules and settings (no history). The format is compatible with Klimacontrol – a Klimacontrol backup can be imported here. Keep the file out of cloud folders: it contains secrets.")}
       </p>
       <div className="flex flex-wrap gap-2">
         <a href="/api/v1/backup">
-          <Button variant="primary">Sicherung herunterladen</Button>
+          <Button variant="primary">{t("Download backup")}</Button>
         </a>
-        <Button onClick={() => fileRef.current?.click()}>Sicherung einlesen</Button>
+        <Button onClick={() => fileRef.current?.click()}>{t("Import backup")}</Button>
         <input
           ref={fileRef}
           type="file"
@@ -747,9 +761,9 @@ function BackupSection() {
             if (!f) return;
             try {
               const r = await api<{ devices: number; scenes: number }>("/setup/import", { body: await f.text(), raw: true });
-              toast("Import", `${r.devices} Anlage(n), ${r.scenes} Szene(n)`);
+              toast(t("Import"), t("{devices} device(s), {scenes} scene(s)", { devices: r.devices, scenes: r.scenes }));
             } catch (err: any) {
-              toast(t("Fehler"), err.message, true);
+              toast(t("Error"), err.message, true);
             }
             e.target.value = "";
           }}
@@ -768,7 +782,7 @@ function LogSection() {
   }, [ver]);
   if (!list) return <Spinner />;
   return (
-    <Card title={t("Protokoll")}>
+    <Card title={t("Log")}>
       {list.length === 0 && <Empty>–</Empty>}
       <div className="flex flex-col">
         {list.map((e) => (
@@ -795,23 +809,23 @@ function SystemSection() {
   if (!info) return <Spinner />;
   return (
     <Card title={t("System")}>
-      <Row label="Version">
+      <Row label={t("Version")}>
         {info.version} <span className="text-muted text-[12px]">({info.commit})</span>
       </Row>
       {upd?.available && (
-        <Row label={t("Aktualisierung verfügbar")} hint="Im Container: portacontrol-cli update – oder das Installationsskript erneut ausführen.">
+        <Row label={t("Update available")} hint={t("In the container: {cmd} – or run the install script again.", { cmd: "portacontrol-cli update" })}>
           <a className="text-accent underline" href={upd.url} target="_blank" rel="noreferrer">
             {upd.latest}
           </a>
         </Row>
       )}
-      <Row label="Adresse">{info.public_url}</Row>
-      <Row label="Zeitzone">{info.time_zone}</Row>
-      <Row label="MQTT">{info.mqtt}</Row>
-      <Row label="Laufzeit">{Math.round(info.uptime_seconds / 3600)} h</Row>
-      {info.simulate && <Row label="Demo-Modus">Simulierte PortaSplit aktiv</Row>}
+      <Row label={t("Address")}>{info.public_url}</Row>
+      <Row label={t("Time zone")}>{info.time_zone}</Row>
+      <Row label="MQTT">{mqttStatus(info.mqtt)}</Row>
+      <Row label={t("Uptime")}>{Math.round(info.uptime_seconds / 3600)} h</Row>
+      {info.simulate && <Row label={t("Demo mode")}>{t("Simulated PortaSplit active")}</Row>}
       <div className="text-[12px] text-muted mt-4">
-        PortaControl ist ein privates Projekt und kein Produkt von Midea. Midea, MSmartHome, NetHome Plus und PortaSplit sind Marken ihrer jeweiligen Inhaber. Protokoll nach Klimacontrol, msmart-ng, midea-beautiful-air und midea_ac_lan.
+        {t("PortaControl is an independent open-source project and not a Midea product. Midea, MSmartHome, NetHome Plus and PortaSplit are trademarks of their respective owners. Protocol based on Klimacontrol, msmart-ng, midea-beautiful-air and midea_ac_lan.")}
       </div>
     </Card>
   );
@@ -824,9 +838,9 @@ export default function SettingsPage({ section }: { section?: string }) {
     return (
       <Card>
         <Empty>
-          <p className="mb-3">Einstellungen nur für den Administrator.</p>
+          <p className="mb-3">{t("Settings are for the administrator only.")}</p>
           <Button variant="primary" onClick={() => navigate("/login")}>
-            {t("Anmelden")}
+            {t("Log in")}
           </Button>
         </Empty>
       </Card>

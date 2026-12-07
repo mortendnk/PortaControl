@@ -1,5 +1,8 @@
 package io.github.mortendnk.portacontrol.data
 
+import android.content.Context
+import androidx.annotation.StringRes
+import io.github.mortendnk.portacontrol.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -15,6 +18,21 @@ import kotlinx.serialization.builtins.ListSerializer
 import okhttp3.sse.EventSource
 
 enum class Conn { Idle, Connecting, Live, Error }
+
+/** A failed call: either an app string resource or a message from the server (shown as-is). */
+sealed interface Failure {
+    data class Res(@param:StringRes val id: Int) : Failure
+    data class Message(val text: String) : Failure
+
+    fun text(context: Context): String = when (this) {
+        is Res -> context.getString(id)
+        is Message -> text
+    }
+
+    companion object {
+        fun of(e: Throwable): Failure = e.message?.takeIf { it.isNotBlank() }?.let(::Message) ?: Res(R.string.error_generic)
+    }
+}
 
 /**
  * Live device states from the server (SSE stream with reconnect) and the
@@ -126,9 +144,9 @@ class Repository(private val scope: CoroutineScope) {
         runCatching { a.devices() }.onSuccess { list -> _devices.value = list.associateBy { it.id } }
     }
 
-    /** Applies c optimistically; returns an error message or null. */
-    suspend fun control(id: String, c: Control): String? {
-        val a = api ?: return "Nicht verbunden"
+    /** Applies c optimistically; returns the failure or null. */
+    suspend fun control(id: String, c: Control): Failure? {
+        val a = api ?: return Failure.Res(R.string.not_connected)
         val before = _devices.value[id]
         if (before?.state != null) {
             val optimistic = before.copy(state = before.state.apply(c))
@@ -140,18 +158,18 @@ class Repository(private val scope: CoroutineScope) {
             null
         } catch (e: Exception) {
             if (before != null) _devices.update { it + (id to before) }
-            e.message ?: "Fehler"
+            Failure.of(e)
         }
     }
 
-    suspend fun setTimers(id: String, t: Timers): String? {
-        val a = api ?: return "Nicht verbunden"
+    suspend fun setTimers(id: String, t: Timers): Failure? {
+        val a = api ?: return Failure.Res(R.string.not_connected)
         return try {
             val out = a.timers(id, t)
             _devices.value[id]?.let { d -> _devices.update { it + (id to d.copy(timers = out)) } }
             null
         } catch (e: Exception) {
-            e.message
+            Failure.of(e)
         }
     }
 }

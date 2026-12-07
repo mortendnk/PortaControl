@@ -193,7 +193,7 @@ export function Row({ label, children, hint }: { label: ReactNode; children: Rea
 export function Spinner({ text }: { text?: string }) {
   return (
     <div className="flex items-center gap-2 text-muted text-sm py-6 justify-center">
-      <Loader2 className="animate-spin" size={18} /> {text ?? t("Laden …")}
+      <Loader2 className="animate-spin" size={18} /> {text ?? t("Loading …")}
     </div>
   );
 }
@@ -214,7 +214,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
       >
         <div className="flex items-center justify-between px-5 pt-4 pb-2 sticky top-0 bg-surface z-10">
           <h3 className="font-semibold text-[16px]">{title}</h3>
-          <button className="p-2 -mr-2 rounded-lg hover:bg-surface2" onClick={onClose} aria-label={t("Schließen")}>
+          <button className="p-2 -mr-2 rounded-lg hover:bg-surface2" onClick={onClose} aria-label={t("Close")}>
             <X size={18} />
           </button>
         </div>

@@ -151,7 +151,7 @@ private fun Bars(values: List<Double>) {
             drawRoundRect(color, Offset(i * bw + bw * 0.15f, size.height - h), Size(bw * 0.7f, h), CornerRadius(4f, 4f))
         }
     }
-    Text("max ${num(values.maxOrNull(), 2)} kWh", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(stringResource(R.string.chart_max, num(values.maxOrNull(), 2) + " kWh"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable

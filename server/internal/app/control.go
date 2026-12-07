@@ -213,7 +213,7 @@ func (a *App) Control(id string, c store.Control, source string) (midea.State, e
 		a.afterRead(e, st, nil, false)
 	}
 
-	desc := describe(c)
+	desc := a.describe(c)
 	if err != nil {
 		a.logf(id, "error", "%s (%s): %s – %v", rec.Name, source, desc, err)
 	} else {
@@ -223,8 +223,8 @@ func (a *App) Control(id string, c store.Control, source string) (midea.State, e
 	return st, err
 }
 
-// describe is a short German text of a control request for the log.
-func describe(c store.Control) string {
+// describe is a short text of a control request for the log.
+func (a *App) describe(c store.Control) string {
 	var p []string
 
 	onOff := func(name string, v *bool) {
@@ -233,16 +233,22 @@ func describe(c store.Control) string {
 		}
 
 		if *v {
-			p = append(p, name+" an")
+			p = append(p, a.tr("%s on", a.tr(name)))
 		} else {
-			p = append(p, name+" aus")
+			p = append(p, a.tr("%s off", a.tr(name)))
 		}
 	}
 
-	onOff("Ein", c.Power)
+	if c.Power != nil {
+		if *c.Power {
+			p = append(p, a.tr("on"))
+		} else {
+			p = append(p, a.tr("off"))
+		}
+	}
 
 	if c.Mode != nil {
-		p = append(p, "Modus "+ModeLabel(*c.Mode))
+		p = append(p, a.tr("mode %s", a.ModeLabel(*c.Mode)))
 	}
 
 	if c.Target != nil {
@@ -251,56 +257,56 @@ func describe(c store.Control) string {
 
 	if c.Fan != nil {
 		if *c.Fan == midea.FanAuto {
-			p = append(p, "Lüfter Auto")
+			p = append(p, a.tr("fan auto"))
 		} else {
-			p = append(p, fmt.Sprintf("Lüfter %d %%", *c.Fan))
+			p = append(p, a.tr("fan %d %%", *c.Fan))
 		}
 	}
 
-	onOff("Schwenken", c.Swing)
+	onOff("Swing", c.Swing)
 	onOff("Eco", c.Eco)
 	onOff("Turbo", c.Turbo)
-	onOff("Schlaf", c.Sleep)
-	onOff("Ionisierer", c.Purifier)
-	onOff("Frostschutz", c.FreezeProtection)
-	onOff("Außen leise", c.OutdoorSilent)
+	onOff("Sleep", c.Sleep)
+	onOff("Ionizer", c.Purifier)
+	onOff("Frost protection", c.FreezeProtection)
+	onOff("Quiet outdoor", c.OutdoorSilent)
 	onOff("iECO", c.IECO)
-	onOff("Selbstreinigung", c.SelfClean)
-	onOff("Signalton", c.Sound)
-	onOff("Anzeige", c.Display)
+	onOff("Self clean", c.SelfClean)
+	onOff("Beep", c.Sound)
+	onOff("Display", c.Display)
 
 	if c.Rate != nil {
-		p = append(p, fmt.Sprintf("Leistung %d %%", *c.Rate))
+		p = append(p, a.tr("power limit %d %%", *c.Rate))
 	}
 
 	if c.OnTimerMinutes != nil {
-		p = append(p, fmt.Sprintf("Gerätetimer ein %d min", *c.OnTimerMinutes))
+		p = append(p, a.tr("device on-timer %d min", *c.OnTimerMinutes))
 	}
 
 	if c.OffTimerMinutes != nil {
-		p = append(p, fmt.Sprintf("Gerätetimer aus %d min", *c.OffTimerMinutes))
+		p = append(p, a.tr("device off-timer %d min", *c.OffTimerMinutes))
 	}
 
 	if len(p) == 0 {
-		return "keine Änderung"
+		return a.tr("no change")
 	}
 
 	return strings.Join(p, ", ")
 }
 
-// ModeLabel is the German name of a mode.
-func ModeLabel(m string) string {
+// ModeLabel is the display name of a mode in the configured language.
+func (a *App) ModeLabel(m string) string {
 	switch m {
 	case "auto":
-		return "Auto"
+		return a.tr("Auto")
 	case "cool":
-		return "Kühlen"
+		return a.tr("Cool")
 	case "dry":
-		return "Entfeuchten"
+		return a.tr("Dry")
 	case "heat":
-		return "Heizen"
+		return a.tr("Heat")
 	case "fan":
-		return "Lüften"
+		return a.tr("Fan only")
 	}
 
 	return m

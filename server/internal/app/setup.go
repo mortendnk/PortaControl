@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/mortendnk/portacontrol/server/internal/i18n"
 	"strconv"
 	"strings"
 	"time"
@@ -71,7 +72,7 @@ func (a *App) CloudLogin(ctx context.Context, account, password string) ([]midea
 	}
 
 	a.reloadCloud()
-	a.logf("", "info", "Midea-Konto %s angemeldet, %d Anlage(n) im Konto", maskAccount(account), len(list))
+	a.logf("", "info", "%s", a.tr("Midea account %s logged in, %d device(s) in the account", maskAccount(account), len(list)))
 
 	return list, nil
 }
@@ -187,7 +188,7 @@ func (a *App) AddDevice(ctx context.Context, r AddRequest) (View, error) {
 		return View{}, err
 	}
 
-	a.logf(rec.ID, "info", "Anlage %s eingerichtet (%s)", rec.Name, rec.IP)
+	a.logf(rec.ID, "info", "%s", a.tr("Device %s set up (%s)", rec.Name, rec.IP))
 	a.devicesChanged()
 
 	return a.View(rec.ID, false)
@@ -319,7 +320,7 @@ func (a *App) DeleteDevice(id string, history bool) error {
 		_ = a.Store.DeleteSamples(id)
 	}
 
-	a.logf(id, "info", "Anlage entfernt")
+	a.logf(id, "info", "%s", a.tr("Device removed"))
 	a.devicesChanged()
 
 	return nil
@@ -355,7 +356,7 @@ func (a *App) Relocate(id string) (View, error) {
 
 	ip, port := d.IP, d.Port
 
-	a.logf(id, "info", "%s: neue Adresse %s", rec.Name, ip)
+	a.logf(id, "info", "%s", a.tr("%s: new address %s", rec.Name, ip))
 
 	return a.UpdateDevice(id, DevicePatch{IP: &ip, Port: &port})
 }
@@ -411,7 +412,7 @@ func (a *App) ImportBackup(ctx context.Context, raw []byte) (int, int, error) {
 		}
 
 		for _, s := range b.KCScenes {
-			if a.Store.Put(store.CollScenes, s.ID, sceneFromKC(s)) == nil {
+			if a.Store.Put(store.CollScenes, s.ID, sceneFromKC(s, a.tr("Scene"))) == nil {
 				scenes++
 			}
 		}
@@ -427,7 +428,7 @@ func (a *App) ImportBackup(ctx context.Context, raw []byte) (int, int, error) {
 	return devices, scenes, nil
 }
 
-func sceneFromKC(s store.KCScene) store.Scene {
+func sceneFromKC(s store.KCScene, defName string) store.Scene {
 	modes := map[int]string{1: "auto", 2: "cool", 3: "dry", 4: "heat", 5: "fan"}
 	mode := modes[s.Mode]
 
@@ -449,7 +450,7 @@ func sceneFromKC(s store.KCScene) store.Scene {
 		id = store.NewID()
 	}
 
-	return store.Scene{ID: id, Name: midea.CleanText(s.Name, "Szene", 60), Icon: "sparkles", Control: c}
+	return store.Scene{ID: id, Name: midea.CleanText(s.Name, defName, 60), Icon: "sparkles", Control: c}
 }
 
 // ExportBackup returns everything except history; secrets included.
@@ -511,6 +512,10 @@ func (a *App) SaveSettings(s store.Settings) error {
 
 	if s.MQTT.Password == "" {
 		s.MQTT.Password = old.MQTT.Password
+	}
+
+	if !i18n.Supported(s.Language) {
+		s.Language = "en"
 	}
 
 	if err := a.Store.SaveSettings(s); err != nil {

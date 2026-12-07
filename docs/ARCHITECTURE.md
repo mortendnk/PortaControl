@@ -1,32 +1,35 @@
-# Architektur
+# Architecture
 
 ```
-Android-App ──┐
-Weboberfläche ├── HTTP /api/v1 + SSE ──> portacontrold ──TCP 6444 (V3, AES)──> PortaSplit
-Home Assistant┘   MQTT <────────────────┘      │  └─UDP 6445/20086 (Suche)
-                                               └─HTTPS (optional)──> Midea-Cloud (Token, Rückfall)
+Android app   ──┐
+Web UI          ├── HTTP /api/v1 + SSE ──> portacontrold ──TCP 6444 (V3, AES)──> PortaSplit
+Home Assistant ─┘   MQTT <────────────────┘      │  └─UDP 6445/20086 (discovery)
+                                                 └─HTTPS (optional)──> Midea cloud (token, fallback)
 ```
 
-`server/` (Go, ein statisches Binary, Weboberfläche eingebettet):
+`server/` (Go, one static binary with the web UI embedded):
 
-| Paket | Aufgabe |
+| Package | Responsibility |
 |---|---|
-| `internal/midea` | Protokoll: AES/MD5/SHA256, V2-Paket (0x5A5A), V3-Transport (0x8370, Handshake, Sitzungsschlüssel), Befehlsrahmen (0x40 Zustand, 0x41 Abfragen, 0xB0/B1 Eigenschaften, Gruppen 1–7), Antworten, Discovery, Cloud (MSmartHome und NetHome Plus: Login, Token, Gerätelisten, transparentes Senden), `Device` mit Wiederholung, Prüfung „übernommen?“, LAN→Cloud-Rückfall und Trennen nach Leerlauf |
-| `internal/fakeac` | Simulierte PortaSplit (TCP + Discovery) für Tests, Demo und Entwicklung |
-| `internal/app` | Geräteverwaltung, Polling (schneller, solange jemand zuschaut), Verlauf, Verbrauch, Timer, Wochenprogramm, Regeln, Benachrichtigungen, Webhooks, Einrichtung, Sicherung |
-| `internal/store` | SQLite (rein Go): Dokumente (Anlagen, Szenen, Programme, Regeln, Timer), Einstellungen, Messpunkte, Protokoll, Sitzungen |
-| `internal/api` | REST, SSE, Rollen (Admin/Haushalt), Login |
-| `internal/mqtt` | MQTT-Bridge mit Home-Assistant-Discovery |
+| `internal/midea` | Protocol: AES/MD5/SHA256, V2 packet (0x5A5A), V3 transport (0x8370, handshake, session key), command frames (0x40 set state, 0x41 query, 0xB0/B1 properties, groups 1–7), responses, discovery, cloud (MSmartHome and NetHome Plus: login, token, device lists, transparent send), `Device` with retries, "was it applied?" check, LAN→cloud fallback and disconnect after idle |
+| `internal/fakeac` | Simulated PortaSplit (TCP + discovery) for tests, demo and development |
+| `internal/app` | Device management, polling (faster while someone is watching), history, energy, timers, weekly schedules, rules, notifications, webhooks, setup, backup |
+| `internal/store` | SQLite (pure Go): documents (devices, scenes, schedules, rules, timers), settings, data points, log, sessions |
+| `internal/api` | REST, SSE, roles (admin/household), login |
+| `internal/mqtt` | MQTT bridge with Home Assistant discovery |
+| `internal/i18n` | Server-side translations (notifications, log, Home Assistant entity names) |
 | `web/` | React + Vite + Tailwind |
 
-Entscheidungen:
+Decisions:
 
-- **Eine Verbindung**: Die Anlage akzeptiert nur eine TCP-Verbindung. Jeder Auftrag läuft seriell; nach 8 s
-  Leerlauf wird getrennt, damit Midea-App und andere Clients nicht ausgesperrt werden.
-- **Bestätigte Befehle**: Nach jedem Stellbefehl wird der Zustand gelesen und nur die geänderten Felder werden
-  verglichen; bis zu drei Versuche (wie Klimacontrol). Ging ein Befehl hinaus und brach dann die Verbindung ab,
-  wird er nicht still über die Cloud wiederholt.
-- **Funktionen je Modus**: Eco nur beim Kühlen, Turbo/Außen leise beim Kühlen/Heizen, Frostschutz nur beim
-  Heizen – nicht passende Wünsche werden vor dem Senden entfernt (wie die Midea-App sie ausgraut).
-- **Verbrauch**: aus dem binären Zähler der Anlage (Gruppe 4, 0,01 kWh), sonst Leistung × Zeit.
-- **Zeitzone**: Wochenprogramm und Auswertungen nach `time_zone` aus der Konfiguration.
+- **One connection**: the unit accepts only one TCP connection. All requests run serially; after 8 s idle
+  PortaControl disconnects so the Midea app and other clients are not locked out.
+- **Confirmed commands**: after every set command the state is read back and only the changed fields are
+  compared; up to three attempts (like Klimacontrol). If a command went out and the connection then dropped,
+  it is not silently repeated via the cloud.
+- **Features per mode**: eco only when cooling, turbo/outdoor silent when cooling or heating, frost protection
+  only when heating. Requests that don't fit are removed before sending (the Midea app greys them out).
+- **Energy**: from the unit's binary counter (group 4, 0.01 kWh), otherwise power × time.
+- **Time zone**: weekly schedules and statistics use `time_zone` from the configuration.
+- **Language**: English is the source language. The web UI, server texts and Android app carry German as a
+  translation; see [CONTRIBUTING.md](../CONTRIBUTING.md#adding-or-improving-a-translation).

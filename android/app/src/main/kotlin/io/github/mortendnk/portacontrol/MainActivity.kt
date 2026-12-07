@@ -94,7 +94,7 @@ class MainActivity : ComponentActivity() {
 
         LaunchedEffect(Unit) {
             app.repo.notices.collect { n ->
-                // Push while the app is closed: ntfy (Einstellungen > Benachrichtigungen in the web UI).
+                // Push while the app is closed: ntfy (Settings › Notifications in the web UI).
                 snack.showSnackbar(n.title + (n.text?.let { " – $it" } ?: ""))
             }
         }

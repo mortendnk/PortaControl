@@ -1,0 +1,67 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please search existing issues first.
+        Security problems: do **not** report them here, see [SECURITY.md](https://github.com/mortendnk/PortaControl/blob/main/SECURITY.md).
+  - type: input
+    id: version
+    attributes:
+      label: PortaControl version
+      description: Shown in Settings › System, or `portacontrol-cli version`.
+      placeholder: v0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Install method
+      options:
+        - Proxmox LXC (create-lxc.sh)
+        - Docker
+        - From source
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: android
+    attributes:
+      label: Android app version (if the problem involves the app)
+      placeholder: 0.1.0
+  - type: input
+    id: model
+    attributes:
+      label: Air conditioner model
+      description: Model name from the type plate or the Midea app.
+      placeholder: Midea PortaSplit ...
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Connection mode
+      options:
+        - Automatic (LAN with cloud fallback)
+        - LAN / Wi-Fi only
+        - Cloud only
+        - Not set up yet / not applicable
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead? Steps to reproduce help a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: |
+        From Settings › Log in the web UI, or `journalctl -u portacontrold` on the server.
+        **Please remove tokens, keys, API keys, passwords and IP addresses before posting.**
+      render: text

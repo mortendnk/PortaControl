@@ -1,7 +1,6 @@
 package app
 
 import (
-	"fmt"
 	"strconv"
 	"strings"
 	"time"
@@ -67,13 +66,13 @@ func (a *App) runTimers(now time.Time) {
 			go func() {
 				var err error
 				if scene != "" {
-					err = a.ApplyScene(scene, d.ID, "Timer")
+					err = a.ApplyScene(scene, d.ID, a.tr("Timer"))
 				} else {
 					on := true
-					_, err = a.Control(d.ID, store.Control{Power: &on}, "Timer")
+					_, err = a.Control(d.ID, store.Control{Power: &on}, a.tr("Timer"))
 				}
 
-				a.timerResult(d, "Einschalt-Timer", due, err)
+				a.timerResult(d, a.tr("On timer"), due, err)
 			}()
 		}
 
@@ -84,8 +83,8 @@ func (a *App) runTimers(now time.Time) {
 
 			go func() {
 				off := false
-				_, err := a.Control(d.ID, store.Control{Power: &off}, "Timer")
-				a.timerResult(d, "Ausschalt-Timer", due, err)
+				_, err := a.Control(d.ID, store.Control{Power: &off}, a.tr("Timer"))
+				a.timerResult(d, a.tr("Off timer"), due, err)
 			}()
 		}
 
@@ -98,12 +97,12 @@ func (a *App) runTimers(now time.Time) {
 
 func (a *App) timerResult(d store.Device, name string, due time.Time, err error) {
 	if err != nil {
-		a.notify(d.ID, "automation", fmt.Sprintf("%s: %s fehlgeschlagen", d.Name, name), err.Error())
+		a.notify(d.ID, "automation", a.tr("%s: %s failed", d.Name, name), err.Error())
 		return
 	}
 
 	if a.Store.Settings().Notify.Automation {
-		a.notify(d.ID, "automation", fmt.Sprintf("%s: %s ausgeführt (%s)", d.Name, name, due.In(a.Loc).Format("15:04")), "")
+		a.notify(d.ID, "automation", a.tr("%s: %s ran (%s)", d.Name, name, due.In(a.Loc).Format("15:04")), "")
 	}
 }
 
@@ -200,16 +199,16 @@ func (a *App) runSchedules(now time.Time) {
 		_ = a.Store.Put(store.CollSchedules, s.ID, s)
 
 		if skip {
-			a.logf("", "info", "Wochenprogramm %q heute einmal übersprungen", s.Name)
+			a.logf("", "info", "%s", a.tr("Weekly program %q skipped once today", s.Name))
 			continue
 		}
 
 		go func(s store.Schedule) {
-			err := a.RunAction(s.Action, s.Devices, "Wochenprogramm "+s.Name)
+			err := a.RunAction(s.Action, s.Devices, a.tr("Weekly program %s", s.Name))
 			if err != nil {
-				a.notify("", "automation", "Wochenprogramm "+s.Name+" fehlgeschlagen", err.Error())
+				a.notify("", "automation", a.tr("Weekly program %s failed", s.Name), err.Error())
 			} else if a.Store.Settings().Notify.Automation {
-				a.notify("", "automation", "Wochenprogramm "+s.Name+" ausgeführt", "")
+				a.notify("", "automation", a.tr("Weekly program %s ran", s.Name), "")
 			}
 
 			a.Hub.Publish(events.Event{Type: "automation"})
@@ -313,13 +312,13 @@ func (a *App) evaluateRules(id string, st *midea.State) {
 
 		if fire {
 			go func(r store.Rule, v float64) {
-				src := fmt.Sprintf("Regel %s (%.1f)", r.Name, v)
+				src := a.tr("Rule %s (%.1f)", r.Name, v)
 
 				err := a.RunAction(r.Action, []string{id}, src)
 				if err != nil {
-					a.notify(id, "automation", "Regel "+r.Name+" fehlgeschlagen", err.Error())
+					a.notify(id, "automation", a.tr("Rule %s failed", r.Name), err.Error())
 				} else if a.Store.Settings().Notify.Automation {
-					a.notify(id, "automation", "Regel "+r.Name+" ausgelöst", src)
+					a.notify(id, "automation", a.tr("Rule %s fired", r.Name), src)
 				}
 
 				a.Hub.Publish(events.Event{Type: "automation"})

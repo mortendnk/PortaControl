@@ -205,7 +205,7 @@ WantedBy=multi-user.target
 UNIT
 pct push "$CTID" "$WORK/portacontrold.service" /etc/systemd/system/portacontrold.service
 
-host_tz="$(timedatectl show -p Timezone --value 2>/dev/null || cat /etc/timezone 2>/dev/null || echo Europe/Berlin)"
+host_tz="$(timedatectl show -p Timezone --value 2>/dev/null || cat /etc/timezone 2>/dev/null || echo UTC)"
 if ! pct exec "$CTID" -- test -f /etc/portacontrol/config.yaml; then
   cat > "$WORK/config.yaml" <<CFG
 # PortaControl configuration. Devices, scenes, prices, MQTT etc. are set in
@@ -216,6 +216,10 @@ public_url: ""
 data_dir: /var/lib/portacontrol
 # Weekly programs and timers use this time zone.
 time_zone: "$host_tz"
+# Behind a reverse proxy (nginx, Nginx Proxy Manager, Caddy, Traefik ...), list
+# its IP or network here so client addresses are taken from X-Forwarded-For.
+# Without it every proxied request counts as coming from the home network.
+trusted_proxies: []
 log:
   level: info
   json: false
@@ -261,11 +265,11 @@ cat <<DONE
     API key   : $apikey
 
   Next steps:
-    1. Open http://$ip:$PORT, log in, Einstellungen > Anlagen > Hinzufügen.
+    1. Open http://$ip:$PORT, log in, Settings › Devices › Add.
        The PortaSplit is found on the network; token and key are fetched
        once with your MSmartHome / NetHome Plus account.
     2. Android: install portacontrol-android-<version>.apk from the release and
-       scan the QR code under Einstellungen > Zugriff.
+       scan the QR code under Settings › Access.
     3. Reserve $ip for this container in your router, and ideally the
        air conditioner's address too.
 

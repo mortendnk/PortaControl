@@ -1,16 +1,17 @@
-# PortaControl für Android
+# PortaControl for Android
 
-Kotlin + Jetpack Compose, minSdk 26. Spricht nur mit dem PortaControl-Server (nicht direkt mit der Anlage –
-die nimmt nur eine Verbindung an).
+Kotlin + Jetpack Compose, minSdk 26, compileSdk/targetSdk 36, JDK 17+. The app only talks to the
+PortaControl server, never directly to the air conditioner (the unit accepts only one connection).
 
-- **Koppeln**: QR-Code aus Weboberfläche › Einstellungen › Zugriff scannen, Server per mDNS
-  (`_portacontrol._tcp`) finden oder Adresse + API-Key eingeben. Links `portacontrol://connect?url=…&key=…`
-  funktionieren auch.
-- **Live**: Server-Sent Events, solange die App sichtbar ist.
-- **Widget** und **Schnelleinstellungs-Kachel** steuern die Lieblingsanlage (Einstellungen in der App).
-- Push-Benachrichtigungen bei geschlossener App über ntfy (in der Weboberfläche einrichten).
+- **Pairing**: scan the QR code from web UI › Settings › Access, find the server via mDNS
+  (`_portacontrol._tcp`), or enter address + API key. Links of the form `portacontrol://connect?url=…&key=…`
+  work as well.
+- **Live**: Server-Sent Events while the app is visible.
+- **Widget** and **Quick Settings tile** control the favourite unit (set in the app's settings).
+- Push notifications while the app is closed go through ntfy (set up in the web UI).
+- Language: English by default (`res/values/`), German in `res/values-de/`.
 
 ```bash
 ./gradlew testDebugUnitTest assembleDebug     # app/build/outputs/apk/debug/
-./gradlew assembleRelease                     # mit android/keystore.properties signiert, sonst Debug-Schlüssel
+./gradlew assembleRelease                     # signed with android/keystore.properties, otherwise the debug key
 ```

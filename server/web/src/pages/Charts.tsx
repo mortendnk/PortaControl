@@ -28,7 +28,7 @@ export function LineChart({ xs, series, height = 220 }: { xs: number[]; series: 
     return { min: Math.floor(min - span * 0.05), max: Math.ceil(max + span * 0.05), x0: xs[0] ?? 0, x1: xs[xs.length - 1] ?? 1 };
   }, [xs, series]);
 
-  if (xs.length < 2) return <div className="text-muted text-[13px] text-center py-10">{t("Keine Daten")}</div>;
+  if (xs.length < 2) return <div className="text-muted text-[13px] text-center py-10">{t("No data")}</div>;
 
   const X = (x: number) => pad.l + ((x - x0) / Math.max(1, x1 - x0)) * (W - pad.l - pad.r);
   const Y = (y: number) => pad.t + (1 - (y - min) / (max - min)) * (H - pad.t - pad.b);

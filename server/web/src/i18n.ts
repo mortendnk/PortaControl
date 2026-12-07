@@ -1,164 +1,29 @@
-// German is the source language; English via lookup. The language follows
-// the setting (or the browser when "auto").
+// English is the source language: every UI text is written in English and
+// wrapped in t(). Translations live in ./locales/<lang>.ts and map the English
+// text to the translated one; a missing entry falls back to English.
+//
+// Adding a language: copy locales/de.ts to locales/<lang>.ts, translate the
+// values, and register it in CATALOGS and LANGUAGES below.
 
-const en: Record<string, string> = {
-  "Übersicht": "Overview",
-  "Steuerung": "Control",
-  "Aktiv": "Active",
-  "Automatik": "Automation",
-  "Verlauf": "History",
-  "Einstellungen": "Settings",
-  "Anlagen": "Devices",
-  "Anlage": "Device",
-  "Ein": "On",
-  "Aus": "Off",
-  "Kühlen": "Cool",
-  "Heizen": "Heat",
-  "Entfeuchten": "Dry",
-  "Lüften": "Fan",
-  "Auto": "Auto",
-  "Modus": "Mode",
-  "Lüfter": "Fan",
-  "Leise": "Silent",
-  "Niedrig": "Low",
-  "Mittel": "Medium",
-  "Hoch": "High",
-  "Max": "Max",
-  "Komfort": "Comfort",
-  "Weitere Funktionen": "More functions",
-  "Schwenken": "Swing",
-  "Eco": "Eco",
-  "Turbo": "Turbo",
-  "Schlafmodus": "Sleep",
-  "Außen leise": "Quiet outdoor",
-  "iECO": "iECO",
-  "Ionisierer": "Ionizer",
-  "Frostschutz 8 °C": "Frost protection 8 °C",
-  "Selbstreinigung": "Self clean",
-  "Anzeige": "Display",
-  "Signalton": "Beep",
-  "Leistungsbegrenzung": "Power limit",
-  "Keine": "None",
-  "Innen": "Indoor",
-  "Außen": "Outdoor",
-  "Leistung": "Power",
-  "Heute": "Today",
-  "Gesamt": "Total",
-  "Soll": "Target",
-  "Timer": "Timers",
-  "Einschalten um": "Switch on at",
-  "Ausschalten in": "Switch off in",
-  "Gerätetimer": "Device timers",
-  "Szenen": "Scenes",
-  "Wochenprogramm": "Weekly program",
-  "Regeln": "Rules",
-  "Diagnose": "Diagnostics",
-  "Protokoll": "Log",
-  "Speichern": "Save",
-  "Abbrechen": "Cancel",
-  "Löschen": "Delete",
-  "Bearbeiten": "Edit",
-  "Neu": "New",
-  "Hinzufügen": "Add",
-  "Anwenden": "Apply",
-  "Schließen": "Close",
-  "Aktualisieren": "Refresh",
-  "nicht erreichbar": "unreachable",
-  "verbunden": "connected",
-  "über WLAN": "via LAN",
-  "über Cloud": "via cloud",
-  "Filter reinigen": "Clean the filter",
-  "Fehlercode": "Error code",
-  "Anmelden": "Log in",
-  "Abmelden": "Log out",
-  "Passwort": "Password",
-  "Allgemein": "General",
-  "Benachrichtigungen": "Notifications",
-  "Integrationen": "Integrations",
-  "Zugriff": "Access",
-  "Sicherung": "Backup",
-  "System": "System",
-  "Strompreis": "Electricity price",
-  "Währung": "Currency",
-  "Anlage hinzufügen": "Add device",
-  "Suchen": "Search",
-  "Name": "Name",
-  "Raum": "Room",
-  "Adresse": "Address",
-  "Verbindung": "Connection",
-  "Automatisch (WLAN zuerst)": "Automatic (LAN first)",
-  "Nur WLAN": "LAN only",
-  "Nur Cloud": "Cloud only",
-  "Tag": "Day",
-  "Woche": "Week",
-  "Monat": "Month",
-  "Jahr": "Year",
-  "Verbrauch": "Consumption",
-  "Kosten": "Cost",
-  "Laufzeit": "Runtime",
-  "Temperaturen": "Temperatures",
-  "Keine Daten": "No data",
-  "CSV exportieren": "Export CSV",
-  "Mo": "Mo",
-  "Di": "Tu",
-  "Mi": "We",
-  "Do": "Th",
-  "Fr": "Fr",
-  "Sa": "Sa",
-  "So": "Su",
-  "täglich": "daily",
-  "Aktion": "Action",
-  "Einschalten": "Switch on",
-  "Ausschalten": "Switch off",
-  "Szene anwenden": "Apply scene",
-  "Einstellen": "Set",
-  "Benachrichtigen": "Notify",
-  "Alle Anlagen": "All devices",
-  "Uhrzeit": "Time",
-  "Tage": "Days",
-  "aktiv": "active",
-  "Nächster Lauf": "Next run",
-  "Einmal überspringen": "Skip once",
-  "Jetzt ausführen": "Run now",
-  "Wenn": "When",
-  "über": "above",
-  "unter": "below",
-  "Innentemperatur": "Indoor temperature",
-  "Außentemperatur": "Outdoor temperature",
-  "Leistungsaufnahme": "Power draw",
-  "Dann": "Then",
-  "Zeitfenster": "Time window",
-  "Pause danach (min)": "Cooldown (min)",
-  "nur wenn aus": "only if off",
-  "nur wenn an": "only if on",
-  "Sprache": "Language",
-  "Design": "Theme",
-  "Hell": "Light",
-  "Dunkel": "Dark",
-  "System-Standard": "System default",
-  "Android-App verbinden": "Connect Android app",
-  "Aktualisierung verfügbar": "Update available",
-  "Abfrageintervall (s)": "Poll interval (s)",
-  "Gerät trennen nach (s)": "Disconnect after (s)",
-  "Steuern ohne Anmeldung im Heimnetz": "Control without login on the home network",
-  "Testnachricht senden": "Send test message",
-  "erledigt": "done",
-  "Fehler": "Error",
-  "Laden …": "Loading …",
-  "Noch keine Anlage eingerichtet.": "No device set up yet.",
-  "Jetzt einrichten": "Set up now",
-  "Wird gesendet …": "Sending …",
-  "Selbstreinigung starten? Sie dauert etwa 15 Minuten, die Anlage ist in dieser Zeit nicht nutzbar.":
-    "Start self cleaning? It takes about 15 minutes; the device cannot be used meanwhile.",
-};
+import de from "./locales/de";
 
-let lang: "de" | "en" = "de";
+const CATALOGS: Record<string, Record<string, string>> = { de };
 
+/** Languages offered in the settings (code → native name). */
+export const LANGUAGES: { code: string; name: string }[] = [
+  { code: "en", name: "English" },
+  { code: "de", name: "Deutsch" },
+];
+
+let lang = "en";
+
+/** Sets the UI language: "auto" (or empty) follows the browser. */
 export function setLanguage(l: string) {
   if (l === "auto" || !l) {
-    lang = navigator.language?.toLowerCase().startsWith("de") ? "de" : "en";
+    const pref = (navigator.languages?.length ? navigator.languages : [navigator.language ?? "en"]).map((x) => x.toLowerCase().split("-")[0]);
+    lang = pref.find((x) => x === "en" || x in CATALOGS) ?? "en";
   } else {
-    lang = l === "en" ? "en" : "de";
+    lang = l === "en" || l in CATALOGS ? l : "en";
   }
   document.documentElement.lang = lang;
 }
@@ -167,11 +32,17 @@ export function language() {
   return lang;
 }
 
-export function t(s: string): string {
-  return lang === "en" ? (en[s] ?? s) : s;
+/**
+ * Translates an English UI text. Placeholders like {name} are replaced from
+ * vars after translation, so translations can move them around.
+ */
+export function t(s: string, vars?: Record<string, string | number>): string {
+  let out = lang === "en" ? s : (CATALOGS[lang]?.[s] ?? s);
+  if (vars) for (const [k, v] of Object.entries(vars)) out = out.split(`{${k}}`).join(String(v));
+  return out;
 }
 
-const locale = () => (lang === "de" ? "de-DE" : "en-GB");
+const locale = () => (lang === "en" ? navigator.language || "en-GB" : lang);
 
 export function fmtNum(v: number | null | undefined, digits = 1): string {
   if (v === null || v === undefined || Number.isNaN(v)) return "–";
@@ -205,25 +76,25 @@ export function fmtDateTime(iso: string | number | Date | null | undefined): str
   const sameDay = d.toDateString() === today.toDateString();
   const tomorrow = new Date(today.getTime() + 86400000).toDateString() === d.toDateString();
   const time = fmtTime(d);
-  if (sameDay) return (lang === "de" ? "heute " : "today ") + time;
-  if (tomorrow) return (lang === "de" ? "morgen " : "tomorrow ") + time;
+  if (sameDay) return t("today {time}", { time });
+  if (tomorrow) return t("tomorrow {time}", { time });
   return d.toLocaleDateString(locale(), { weekday: "short", day: "2-digit", month: "2-digit" }) + " " + time;
 }
 
 export function fmtAgo(iso: string | null | undefined): string {
   if (!iso) return "–";
   const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
-  if (s < 60) return lang === "de" ? `vor ${s} s` : `${s} s ago`;
+  if (s < 60) return t("{n} s ago", { n: s });
   const m = Math.round(s / 60);
-  if (m < 60) return lang === "de" ? `vor ${m} min` : `${m} min ago`;
+  if (m < 60) return t("{n} min ago", { n: m });
   return fmtDateTime(iso);
 }
 
 export const MODES: { id: "cool" | "heat" | "dry" | "fan" | "auto"; label: string; color: string }[] = [
-  { id: "cool", label: "Kühlen", color: "var(--cool)" },
-  { id: "heat", label: "Heizen", color: "var(--heat)" },
-  { id: "dry", label: "Entfeuchten", color: "var(--dry)" },
-  { id: "fan", label: "Lüften", color: "var(--fan)" },
+  { id: "cool", label: "Cool", color: "var(--cool)" },
+  { id: "heat", label: "Heat", color: "var(--heat)" },
+  { id: "dry", label: "Dry", color: "var(--dry)" },
+  { id: "fan", label: "Fan only", color: "var(--fan)" },
   { id: "auto", label: "Auto", color: "var(--auto)" },
 ];
 
@@ -236,10 +107,10 @@ export function modeLabel(m?: string) {
 }
 
 export const FAN_PRESETS = [
-  { v: 20, label: "Leise" },
-  { v: 40, label: "Niedrig" },
-  { v: 60, label: "Mittel" },
-  { v: 80, label: "Hoch" },
+  { v: 20, label: "Silent" },
+  { v: 40, label: "Low" },
+  { v: 60, label: "Medium" },
+  { v: 80, label: "High" },
   { v: 100, label: "Max" },
 ];
 
@@ -249,12 +120,11 @@ export function fanLabel(v: number) {
   return p ? t(p.label) : `${v} %`;
 }
 
-export const WEEKDAYS = [
-  { d: 1, l: "Mo" },
-  { d: 2, l: "Di" },
-  { d: 3, l: "Mi" },
-  { d: 4, l: "Do" },
-  { d: 5, l: "Fr" },
-  { d: 6, l: "Sa" },
-  { d: 0, l: "So" },
-];
+/** Weekdays in display order (Monday first), d = JavaScript day number. */
+export const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0].map((d) => ({
+  d,
+  // 2024-01-01 was a Monday.
+  get l() {
+    return new Date(2024, 0, d === 0 ? 7 : d).toLocaleDateString(locale(), { weekday: "short" }).replace(".", "").slice(0, 2);
+  },
+}));

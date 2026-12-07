@@ -5,6 +5,7 @@ import (
 	"crypto/subtle"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"strings"
@@ -103,13 +104,101 @@ var privateNets = func() []*net.IPNet {
 	return out
 }()
 
-func clientIP(r *http.Request) net.IP {
+// remoteIP is the address of the TCP peer.
+func remoteIP(r *http.Request) net.IP {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		host = r.RemoteAddr
 	}
 
 	return net.ParseIP(host)
+}
+
+// parseNets turns IPs and CIDRs into networks; invalid entries are skipped.
+func parseNets(list []string) []*net.IPNet {
+	var out []*net.IPNet
+
+	for _, s := range list {
+		s = strings.TrimSpace(s)
+		if s == "" {
+			continue
+		}
+
+		if !strings.Contains(s, "/") {
+			if ip := net.ParseIP(s); ip != nil {
+				bits := 128
+				if ip.To4() != nil {
+					bits = 32
+				}
+
+				s = fmt.Sprintf("%s/%d", s, bits)
+			}
+		}
+
+		if _, n, err := net.ParseCIDR(s); err == nil {
+			out = append(out, n)
+		}
+	}
+
+	return out
+}
+
+func inNets(ip net.IP, nets []*net.IPNet) bool {
+	for _, n := range nets {
+		if ip != nil && n.Contains(ip) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// fromTrustedProxy reports whether the request came through a configured
+// reverse proxy.
+func (s *Server) fromTrustedProxy(r *http.Request) bool {
+	return inNets(remoteIP(r), s.proxies)
+}
+
+// clientIP is the address of the client. Behind a trusted proxy it is the
+// right-most X-Forwarded-For entry that is not itself a trusted proxy, so a
+// client cannot spoof it by sending its own header.
+func (s *Server) clientIP(r *http.Request) net.IP {
+	ip := remoteIP(r)
+	if !inNets(ip, s.proxies) {
+		return ip
+	}
+
+	var hops []string
+	for _, h := range r.Header.Values("X-Forwarded-For") {
+		hops = append(hops, strings.Split(h, ",")...)
+	}
+
+	for i := len(hops) - 1; i >= 0; i-- {
+		hop := net.ParseIP(strings.TrimSpace(hops[i]))
+		if hop == nil {
+			// Unparsable entry: treat the client as unknown (public).
+			return nil
+		}
+
+		if !inNets(hop, s.proxies) {
+			return hop
+		}
+	}
+
+	if v := net.ParseIP(strings.TrimSpace(r.Header.Get("X-Real-IP"))); v != nil {
+		return v
+	}
+
+	return ip
+}
+
+// secure reports whether the client used HTTPS (directly or at the proxy).
+func (s *Server) secure(r *http.Request) bool {
+	if r.TLS != nil {
+		return true
+	}
+
+	return s.fromTrustedProxy(r) && strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
 }
 
 func isPrivate(ip net.IP) bool {
@@ -150,7 +239,7 @@ func (s *Server) role(r *http.Request) int {
 		return RoleAdmin
 	}
 
-	private := isPrivate(clientIP(r))
+	private := isPrivate(s.clientIP(r))
 
 	// First start without password: the home network may set everything up.
 	if private && !PasswordSet(s.App.Store) {
@@ -219,7 +308,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ip := clientIP(r).String()
+	ip := s.clientIP(r).String()
 	if s.limiter.blocked(ip) {
 		writeErr(w, http.StatusTooManyRequests, "too many failed logins – try again in 15 minutes")
 		return
@@ -240,7 +329,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	}
 
 	http.SetCookie(w, &http.Cookie{Name: sessionCookie, Value: tok, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode,
-		MaxAge: 30 * 24 * 3600, Secure: r.TLS != nil})
+		MaxAge: 30 * 24 * 3600, Secure: s.secure(r)})
 	writeJSON(w, map[string]any{"ok": true, "role": "admin"})
 }
 
@@ -267,7 +356,7 @@ func roleName(r int) string {
 func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]any{
 		"role": roleName(s.role(r)), "password_set": PasswordSet(s.App.Store),
-		"guest_control": s.App.Store.Settings().GuestControl, "private_network": isPrivate(clientIP(r)),
+		"guest_control": s.App.Store.Settings().GuestControl, "private_network": isPrivate(s.clientIP(r)),
 	})
 }
 

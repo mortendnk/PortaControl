@@ -113,7 +113,7 @@ func (a *App) sendWebhooks(kind string, data any) {
 
 // TestNotify sends a test notification.
 func (a *App) TestNotify() {
-	a.notify("", "test", "PortaControl: Testnachricht", "Benachrichtigungen funktionieren.")
+	a.notify("", "test", a.tr("PortaControl: test message"), a.tr("Notifications work."))
 }
 
 // StateWebhook sends the state of a device to webhooks subscribed to "state".

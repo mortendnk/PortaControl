@@ -61,6 +61,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -86,11 +87,13 @@ fun DeviceScreen(repo: Repository, id: String, onBack: () -> Unit, snack: Snackb
     val scope = rememberCoroutineScope()
     var scenes by remember { mutableStateOf<List<Scene>>(emptyList()) }
     var confirmClean by remember { mutableStateOf(false) }
+    val ctx = LocalContext.current
+    val errorText = stringResource(R.string.error_generic)
 
     LaunchedEffect(changes) { scenes = runCatching { repo.api?.scenes() }.getOrNull().orEmpty() }
 
     fun send(c: Control) {
-        scope.launch { repo.control(id, c)?.let { snack.showSnackbar(it) } }
+        scope.launch { repo.control(id, c)?.let { snack.showSnackbar(it.text(ctx)) } }
     }
 
     if (d == null) {
@@ -108,7 +111,7 @@ fun DeviceScreen(repo: Repository, id: String, onBack: () -> Unit, snack: Snackb
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) }
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
             Column(Modifier.weight(1f)) {
                 Text(d.name, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 Text(
@@ -119,7 +122,7 @@ fun DeviceScreen(repo: Repository, id: String, onBack: () -> Unit, snack: Snackb
             }
             IconButton(onClick = {
                 scope.launch {
-                    runCatching { repo.api?.refresh(id) }.onFailure { snack.showSnackbar(it.message ?: "") }
+                    runCatching { repo.api?.refresh(id) }.onFailure { snack.showSnackbar(it.message ?: errorText) }
                 }
             }) { Icon(Icons.Filled.Refresh, stringResource(R.string.refresh)) }
         }
@@ -218,7 +221,7 @@ fun DeviceScreen(repo: Repository, id: String, onBack: () -> Unit, snack: Snackb
         }
 
         TimersSection(d.timers, scenes, enabled,
-            onSet = { t -> scope.launch { repo.setTimers(id, t)?.let { snack.showSnackbar(it) } } },
+            onSet = { t -> scope.launch { repo.setTimers(id, t)?.let { snack.showSnackbar(it.text(ctx)) } } },
             deviceOn = s?.onTimer, deviceOff = s?.offTimer, onDevice = { send(it) })
 
         if (scenes.isNotEmpty()) {
@@ -226,7 +229,7 @@ fun DeviceScreen(repo: Repository, id: String, onBack: () -> Unit, snack: Snackb
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     scenes.forEach { sc ->
                         OutlinedButton(onClick = {
-                            scope.launch { runCatching { repo.api?.applyScene(sc.id, id) }.onFailure { snack.showSnackbar(it.message ?: "") } }
+                            scope.launch { runCatching { repo.api?.applyScene(sc.id, id) }.onFailure { snack.showSnackbar(it.message ?: errorText) } }
                         }) { Text(sc.name) }
                     }
                 }
@@ -324,12 +327,12 @@ private fun TimersSection(
                 TextButton(onClick = { onSet(t.copy(onAt = null, onSceneId = "")) }) { Text(stringResource(R.string.delete)) }
             }
         } else {
-            LabeledRow(stringResource(R.string.switch_on_at), "%02d:%02d".format(hourOf(hour), minuteOf(hour)) + (scene?.let { " · " + it.name } ?: "")) {
+            LabeledRow(stringResource(R.string.switch_on_at), timeOfDay(LocalTime.of(hourOf(hour), minuteOf(hour))) + (scene?.let { " · " + it.name } ?: "")) {
                 TextButton(enabled = enabled, onClick = {
                     val at = LocalDate.now().atTime(LocalTime.of(hourOf(hour), minuteOf(hour))).atZone(ZoneId.systemDefault()).toInstant()
                     val next = if (at.isBefore(Instant.now())) at.plusSeconds(86400) else at
                     onSet(t.copy(onAt = next.toString(), onSceneId = scene?.id ?: ""))
-                }) { Text("OK") }
+                }) { Text(stringResource(R.string.ok)) }
             }
             Slider(value = hour, onValueChange = { hour = it }, valueRange = 0f..23.75f, steps = 94, enabled = enabled)
             if (scenes.isNotEmpty()) {
@@ -346,7 +349,7 @@ private fun TimersSection(
         } else {
             val m = offIn.roundToInt()
             LabeledRow(stringResource(R.string.switch_off_in), if (m < 60) "$m min" else "${m / 60} h ${m % 60} min") {
-                TextButton(enabled = enabled, onClick = { onSet(t.copy(offAt = Instant.now().plusSeconds(m * 60L).toString())) }) { Text("OK") }
+                TextButton(enabled = enabled, onClick = { onSet(t.copy(offAt = Instant.now().plusSeconds(m * 60L).toString())) }) { Text(stringResource(R.string.ok)) }
             }
             Slider(value = offIn, onValueChange = { offIn = it }, valueRange = 15f..720f, steps = 46, enabled = enabled)
         }

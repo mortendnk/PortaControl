@@ -39,19 +39,19 @@ export default function LoginPage() {
         </div>
         <p className="text-[14px] text-muted">
           {me?.role === "guest"
-            ? "Als Administrator anmelden, um Einstellungen, Anlagen und Automatik zu ändern."
-            : "Bitte mit dem Passwort aus der Installation anmelden (portacontrol-cli password)."}
+            ? t("Log in as administrator to change settings, devices and automation.")
+            : t("Log in with the password shown during installation ({cmd}).", { cmd: "portacontrol-cli password" })}
         </p>
-        <Field label={t("Passwort")}>
+        <Field label={t("Password")}>
           <input type="password" autoFocus value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" />
         </Field>
         {err && <div className="text-danger text-[13px]">{err}</div>}
         <Button type="submit" variant="primary">
-          {t("Anmelden")}
+          {t("Log in")}
         </Button>
         {me?.role === "guest" && (
           <Button variant="ghost" onClick={() => navigate("/")}>
-            {t("Abbrechen")}
+            {t("Cancel")}
           </Button>
         )}
       </form>

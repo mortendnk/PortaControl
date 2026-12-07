@@ -11,10 +11,10 @@ import SettingsPage from "./pages/SettingsPage";
 import LoginPage from "./pages/LoginPage";
 
 const NAV = [
-  { to: "/", label: "Übersicht", icon: Home },
-  { to: "/automation", label: "Automatik", icon: CalendarClock },
-  { to: "/history", label: "Verlauf", icon: BarChart3 },
-  { to: "/settings", label: "Einstellungen", icon: Cog },
+  { to: "/", label: "Overview", icon: Home },
+  { to: "/automation", label: "Automation", icon: CalendarClock },
+  { to: "/history", label: "History", icon: BarChart3 },
+  { to: "/settings", label: "Settings", icon: Cog },
 ];
 
 export default function App() {
@@ -80,12 +80,12 @@ export default function App() {
           <div className="ml-auto flex items-center gap-2 text-[12px] text-muted">
             {!connected && (
               <span className="flex items-center gap-1 text-warn">
-                <WifiOff size={14} /> live …
+                <WifiOff size={14} /> {t("live …")}
               </span>
             )}
             {me.role === "guest" && (
               <Link to="/login" className="underline">
-                {t("Anmelden")}
+                {t("Log in")}
               </Link>
             )}
           </div>
@@ -112,7 +112,7 @@ export default function App() {
               <div className={cx("text-[14px] font-semibold", n.error && "text-danger")}>{n.title}</div>
               {n.text && <div className="text-[13px] text-muted break-words">{n.text}</div>}
             </div>
-            <button onClick={() => dismiss(n.id)} className="text-muted self-start" aria-label={t("Schließen")}>
+            <button onClick={() => dismiss(n.id)} className="text-muted self-start" aria-label={t("Close")}>
               <X size={16} />
             </button>
           </div>

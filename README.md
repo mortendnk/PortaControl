@@ -1,87 +1,154 @@
 # PortaControl
 
-Selbst gehostete Steuerung für **Midea-PortaSplit**-Klimaanlagen: lokal im Heimnetz über das Midea-Protokoll V3
-(„8370“, TCP 6444, AES), mit Weboberfläche (als App installierbar), Android-App, Wochenprogramm,
-Klima-Regeln, Verbrauchsauswertung und Home-Assistant-Anbindung. Läuft als kleiner Dienst in einem
-Proxmox-LXC-Container – rund um die Uhr, auch wenn kein Rechner oder Handy an ist.
+**English** · [Deutsch](README.de.md)
 
-Das Protokoll ist aus [Klimacontrol](https://github.com/mlafx/Klimacontrol) nach Go portiert und gegen dessen
-(aus msmart-ng erzeugte) Testvektoren byte-genau geprüft.
+PortaControl is a self-hosted controller for **Midea PortaSplit** air conditioners. It talks to the unit
+directly on your home network using Midea's local protocol V3 ("8370", TCP 6444, AES), so day-to-day control
+does not depend on the Midea cloud. It ships with a web UI (installable as an app), an Android app, weekly
+schedules, climate rules, energy statistics and a Home Assistant integration. The server is a single small
+Go binary that runs around the clock, for example in a Proxmox LXC container, so timers and schedules keep
+working when no phone or computer is on.
 
-## Funktionen
+**Supported devices:** Midea PortaSplit. Other Midea air conditioners that use protocol V3 may work, but are
+untested; reports are welcome.
 
-| Bereich | Umfang |
+The protocol is ported to Go from [Klimacontrol](https://github.com/mlafx/Klimacontrol) and checked byte for
+byte against its test vectors (generated with msmart-ng).
+
+## Features
+
+| Area | What you get |
 |---|---|
-| Bedienung (wie Midea-App) | Ein/Aus, Kühlen, Heizen, Entfeuchten, Lüften, Auto; Soll 16–30 °C; Lüfter stufenlos 1–100 % + Leise/Niedrig/Mittel/Hoch/Max/Auto; Schwenken, Eco, Turbo, Schlafmodus, Außengerät leise, iECO, Ionisierer, Frostschutz 8 °C, Selbstreinigung, Anzeige, Signalton, Leistungsbegrenzung; Gerätetimer Ein/Aus; Filter- und Fehlermeldung; Verbrauch |
-| Wie Klimacontrol | LAN-Steuerung mit Rückfall auf die Cloud („Automatisch“, „Nur WLAN“, „Nur Cloud“), Token/Schlüssel per Midea-Konto (MSmartHome / NetHome Plus) oder manuell, Szenen, Ein-/Ausschalt-Timer, Verlauf (Temperaturen, Leistung, Verbrauch, Kosten je Tag/Woche/Monat/Jahr), CSV-Export, Diagnose (Verdichter, Kältekreis, Lüfter, Fühler, EEV, Kondensatpumpe …), Adresse neu suchen, Sicherung (Klimacontrol-kompatibel), Deutsch/Englisch |
-| Neu | Server läuft 24/7: Timer und **Wochenprogramm** laufen ohne offene App · **Klima-Regeln** („wenn innen > 27 °C zwischen 10 und 22 Uhr → Kühlen 24 °C“, mit Hysterese) · **mehrere Anlagen** · **Home Assistant** per MQTT-Discovery (Klima-Entity, Sensoren, Schalter, Select, Button) · **Webhooks** · **Push** via ntfy (Filter, Fehler, offline, Temperatur-Alarm) · Kosten, CO₂, Laufzeit · Kindersicherung (min./max. Soll, Gästesperre) · Haushaltszugang ohne Login im Heimnetz, Einstellungen nur mit Passwort · REST-API + Live-Events (SSE) · CLI · Demo-Modus mit simulierter PortaSplit |
-| Android | Kopplung per QR-Code oder mDNS-Suche, Live-Steuerung mit Thermostat-Regler, Szenen, Wochenprogramm/Regeln an/aus, Verbrauchs- und Temperaturverlauf, **Homescreen-Widget** (Temperatur, −/+, Ein/Aus) und **Schnelleinstellungs-Kachel** |
+| Control (like the Midea app) | On/off, cool, heat, dry, fan, auto; target 16–30 °C; fan speed 1–100 % plus silent/low/medium/high/max/auto; swing, eco, turbo, sleep, outdoor unit silent, iECO, ionizer, 8 °C frost protection, self-clean, display, beep, power limit; device on/off timer; filter and error notices; energy use |
+| Like Klimacontrol | LAN control with cloud fallback ("Automatic", "Wi-Fi only", "Cloud only"); token/key via your Midea account (MSmartHome / NetHome Plus) or entered manually; scenes; on/off timers; history (temperatures, power, energy, cost per day/week/month/year); CSV export; diagnostics (compressor, refrigerant circuit, fans, sensors, EEV, condensate pump …); re-discover address; backup (Klimacontrol compatible); English and German |
+| New | Server runs 24/7: timers and **weekly schedules** work without an open app · **climate rules** ("if indoor > 27 °C between 10:00 and 22:00 → cool to 24 °C", with hysteresis) · **multiple units** · **Home Assistant** via MQTT discovery (climate entity, sensors, switches, selects, buttons) · **webhooks** · **push** via ntfy (filter, error, offline, temperature alarm) · cost, CO₂, runtime · child lock (min/max target, guest lock) · household access without login on the home network, settings only with a password · REST API + live events (SSE) · CLI · demo mode with a simulated PortaSplit |
+| Android | Pairing via QR code or mDNS discovery, live control with a thermostat dial, scenes, schedules/rules on/off, energy and temperature history, **home screen widget** (temperature, −/+, on/off) and **Quick Settings tile** |
 
-## Schnellstart: Proxmox LXC
+## Quick start: Proxmox LXC
 
-Auf dem Proxmox-Host als root:
+On the Proxmox VE host, as root:
 
 ```bash
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mortendnk/PortaControl/main/deploy/proxmox/create-lxc.sh)"
 ```
 
-Das Skript legt einen unprivilegierten Debian-12-Container an `vmbr0` an, installiert PortaControl und zeigt
-URL, Web-Passwort und API-Key. Gibt es noch kein GitHub-Release, baut es PortaControl direkt im Container aus
-dem Quellcode. Danach:
+The script creates an unprivileged Debian 12 container on `vmbr0`, installs PortaControl and prints the URL,
+the web password and an API key. If there is no GitHub release yet, it builds PortaControl from source inside
+the container. Then:
 
-1. URL öffnen, anmelden, **Einstellungen › Anlagen › Hinzufügen**: Die PortaSplit wird im Netz gefunden, Token
-   und Schlüssel werden einmalig mit dem MSmartHome-/NetHome-Plus-Konto geholt und an der Anlage geprüft. Ohne
-   Konto: Token/Schlüssel manuell eingeben oder eine Klimacontrol-Sicherung einlesen.
-2. **Android**: `portacontrol-android-<version>.apk` aus dem Release installieren und den QR-Code unter
-   **Einstellungen › Zugriff** scannen.
-3. Im Router die Adressen von Container und Klimaanlage fest vergeben.
+1. Open the URL, log in and go to **Settings › Devices › Add**. PortaControl finds the PortaSplit on the
+   network, fetches token and key once with your MSmartHome / NetHome Plus account and verifies them against
+   the unit. Without an account: enter token/key manually or import a Klimacontrol backup.
+2. **Android**: install the app (see below) and scan the QR code under **Settings › Access**.
+3. Give the container and the air conditioner fixed addresses in your router (DHCP reservation).
 
-Erneut ausführen = Update (Daten bleiben erhalten); im Container geht auch `portacontrol-cli update`.
+Running the script again updates PortaControl (data is kept); inside the container `portacontrol-cli update`
+does the same.
 
-Optionen per Umgebungsvariable, z. B. `CTID=120 NET="ip=192.168.178.20/24,gw=192.168.178.1" PORT=8080 bash create-lxc.sh`.
-Alle Variablen stehen oben im [Skript](deploy/proxmox/create-lxc.sh).
+Options are set with environment variables, e.g.
+`CTID=120 NET="ip=192.168.1.50/24,gw=192.168.1.1" PORT=8080 bash create-lxc.sh`.
+All variables are listed at the top of the [script](deploy/proxmox/create-lxc.sh).
 
-## Andere Wege
+## Other ways to run it
 
-- **Docker**: `docker compose -f deploy/docker/compose.yaml up -d --build` (Host-Netzwerk ist nötig für die Suche
-  im LAN). Passwort: `docker compose -f deploy/docker/compose.yaml exec portacontrol portacontrol-cli -config /data/config.yaml password --generate`.
-- **Aus dem Quellcode**: `make build` (Go ≥ 1.26, Node ≥ 20), dann `bin/portacontrold -config config.yaml`.
-- **Ausprobieren ohne Anlage**: `make demo` startet den Server mit simulierter PortaSplit auf http://127.0.0.1:8080.
+- **Docker**: `docker compose -f deploy/docker/compose.yaml up -d --build`. Host networking is required for
+  discovery on the LAN. Set a password with
+  `docker compose -f deploy/docker/compose.yaml exec portacontrol portacontrol-cli -config /data/config.yaml password --generate`.
+- **From source**: `make build` (Go ≥ 1.26, Node ≥ 20), then `bin/portacontrold -config config.yaml`.
+  The systemd unit is in [deploy/systemd](deploy/systemd/portacontrold.service).
+- **Try it without an air conditioner**: `make demo` starts the server with a simulated PortaSplit on
+  http://127.0.0.1:8080.
 
-## Betriebshinweise
+## Android app
 
-- **Eine Verbindung gleichzeitig**: Die PortaSplit nimmt nur eine lokale Verbindung an. PortaControl trennt nach
-  jeder Abfrage (Standard 8 s), damit die Midea-App weiter funktioniert. „Anlage belegt“ heißt meist: Midea-App
-  oder ein zweites Programm (z. B. Klimacontrol) ist gerade verbunden.
-- **Netz**: UDP 6445/20086 (Suche) und TCP 6444 (Steuerung) müssen zwischen Container und Anlage erreichbar sein –
-  der Container hängt deshalb gebrückt an `vmbr0`, nicht hinter NAT.
-- **Zugriff**: Im Heimnetz darf jeder bedienen (abschaltbar), Einstellungen nur mit Passwort oder API-Key. Für
-  Zugriff von außen einen VPN (WireGuard/Tailscale) oder einen Reverse-Proxy mit TLS davorsetzen.
-- **Datenschutz**: Token, Schlüssel und Verlauf liegen nur in `/var/lib/portacontrol`. Verbindungen zu Midea gibt
-  es nur mit eingerichtetem Midea-Konto (Token-Abruf, Cloud-Rückfall).
+1. Download `portacontrol-android-<version>.apk` from the
+   [latest release](https://github.com/mortendnk/PortaControl/releases/latest) and install it (allow
+   installing from this source when Android asks).
+2. In the web UI open **Settings › Access** and scan the QR code with the app. Alternatively the app finds the
+   server via mDNS, or you enter the address and an API key by hand.
 
-## Entwicklung
+The app only talks to the PortaControl server, never directly to the air conditioner. Details:
+[android/README.md](android/README.md).
+
+## Configuration
+
+`/etc/portacontrol/config.yaml` holds only what the server needs to start. Everything else (devices, scenes,
+prices, MQTT, notifications …) is set in the web UI and stored in the data directory.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `listen` | `:8080` | Listen address |
+| `public_url` | empty | Address handed to the Android app (QR code); empty = the server's LAN address |
+| `data_dir` | `/var/lib/portacontrol` | Database with devices, tokens, history |
+| `time_zone` | system time zone | Time zone for schedules, timers and statistics |
+| `log.level` / `log.json` | `info` / `false` | Logging |
+| `simulate` | `false` | Built-in simulated PortaSplit (demo) |
+| `trusted_proxies` | empty | IPs or CIDRs of reverse proxies whose `X-Forwarded-*` headers are trusted |
+
+Environment variables `PORTACONTROL_LISTEN`, `PORTACONTROL_DATA_DIR`, `PORTACONTROL_PUBLIC_URL`,
+`PORTACONTROL_TZ`, `PORTACONTROL_TRUSTED_PROXIES` (comma separated) and `PORTACONTROL_SIMULATE=1` override the file.
+
+## Operating notes
+
+- **One connection at a time**: the PortaSplit accepts only one local connection. PortaControl disconnects
+  after each poll (default 8 s idle) so the Midea app keeps working. "Device busy" usually means the Midea app
+  or another program (e.g. Klimacontrol) is connected right now.
+- **Network**: UDP 6445/20086 (discovery) and TCP 6444 (control) must be reachable between server and unit.
+  That is why the container is bridged to `vmbr0` instead of sitting behind NAT.
+- **Access**: anyone on the home network may operate the units (can be turned off); settings require the
+  password or an API key. For access from outside use a VPN (WireGuard/Tailscale) or a reverse proxy with TLS.
+- **Privacy**: token, key and history are stored only in `/var/lib/portacontrol`. PortaControl contacts Midea
+  only if you set up a Midea account (token retrieval, cloud fallback).
+
+## Reverse proxy
+
+PortaControl decides between household access (no login) and admin access partly by the client's IP address.
+Behind a reverse proxy every request arrives from the proxy, so you must tell PortaControl which proxies to
+trust:
+
+```yaml
+# /etc/portacontrol/config.yaml
+public_url: "https://ac.example.com"
+trusted_proxies:
+  - 192.168.1.10        # or a network, e.g. 10.0.0.0/24
+```
+
+Only requests from these addresses have their `X-Forwarded-For` / `X-Forwarded-Proto` headers honoured.
+Without this setting every proxied request looks like it comes from the proxy's private IP, which would give
+the whole internet household access. Always use TLS and set a password before exposing PortaControl; a VPN is
+the safer choice. The proxy must not buffer `/api/v1/events` (Server-Sent Events). See [SECURITY.md](SECURITY.md).
+
+## Development
 
 ```bash
-make test                       # Go-Tests (Protokollvektoren, Simulator, API)
-make web-dev                    # Weboberfläche mit Hot Reload gegen portacontrold auf :8080
-make demo                       # Server mit simulierter PortaSplit
-make fakeac                     # simulierte PortaSplit im LAN (für die Midea-Einrichtung ohne Hardware)
-make bundle                     # dist/-Bundle für create-lxc.sh (PORTACONTROL_BUNDLE=…)
+make test        # Go tests (protocol vectors, simulator, API)
+make web-dev     # web UI with hot reload against portacontrold on :8080
+make demo        # server with a simulated PortaSplit
+make fakeac      # simulated PortaSplit on the LAN (for Midea setup without hardware)
+make bundle      # dist/ bundle for create-lxc.sh (PORTACONTROL_BUNDLE=…)
 cd android && ./gradlew testDebugUnitTest assembleRelease
 ```
 
-Ein Release entsteht durch ein Tag `v*` (GitHub Actions: Linux-Bundles amd64/arm64 mit Sigstore-Signatur,
-APK, Container-Image). Für eine stabile APK-Signatur die Secrets `ANDROID_KEYSTORE_BASE64` und
-`ANDROID_KEYSTORE_PASSWORD` (Alias `portacontrol`) setzen; ohne sie wird mit dem Debug-Schlüssel signiert.
+A release is created by pushing a `v*` tag (GitHub Actions: Linux bundles for amd64/arm64 with Sigstore
+signature, APK, container image). For a stable APK signature set the secrets `ANDROID_KEYSTORE_BASE64` and
+`ANDROID_KEYSTORE_PASSWORD` (alias `portacontrol`); without them the APK is signed with the debug key.
 
-Architektur und API: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/API.md](docs/API.md)
+More: [CONTRIBUTING.md](CONTRIBUTING.md) · [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) ·
+[docs/API.md](docs/API.md) · [CHANGELOG.md](CHANGELOG.md)
 
-## Lizenz und Hinweise
+## Project status
 
-MIT. Die Protokollimplementierung folgt [Klimacontrol](https://github.com/mlafx/Klimacontrol) (MIT),
-[msmart-ng](https://github.com/mill1000/midea-msmart), [midea-beautiful-air](https://github.com/nbogojevic/midea-beautiful-air)
-und [midea_ac_lan](https://github.com/georgezhao2010/midea_ac_lan); die Testvektoren stammen aus Klimacontrol.
+Version 0.1.0, early. The protocol implementation is verified against test vectors and a simulator, but has
+seen little real hardware so far. Feedback from PortaSplit owners (and owners of other Midea V3 units) is very
+welcome: please [open an issue](https://github.com/mortendnk/PortaControl/issues) with your model and what
+worked or didn't.
 
-PortaControl ist ein privates Projekt und kein Produkt von Midea. Midea, MSmartHome, NetHome Plus und PortaSplit
-sind Marken ihrer jeweiligen Inhaber. Nutzung auf eigene Verantwortung.
+## Credits, licence and trademarks
+
+MIT licence, see [LICENSE](LICENSE). The protocol implementation follows
+[Klimacontrol](https://github.com/mlafx/Klimacontrol) (MIT), [msmart-ng](https://github.com/mill1000/midea-msmart),
+[midea-beautiful-air](https://github.com/nbogojevic/midea-beautiful-air) and
+[midea_ac_lan](https://github.com/georgezhao2010/midea_ac_lan); the test vectors come from Klimacontrol.
+
+PortaControl is a private project and not a Midea product. Midea, MSmartHome, NetHome Plus and PortaSplit are
+trademarks of their respective owners. Use at your own risk.

@@ -13,6 +13,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.Locale
 
 /** Quick settings tile: switches the favorite air conditioner on and off. */
 class PowerTileService : TileService() {
@@ -53,7 +54,7 @@ class PowerTileService : TileService() {
                 }
             } else {
                 val d = fav.second
-                val t = d.state?.indoor?.let { " · %.1f °C".format(it) }.orEmpty()
+                val t = d.state?.indoor?.let { String.format(Locale.getDefault(), " · %.1f °C", it) }.orEmpty()
                 show(d.state?.power == true, d.name + t, busy = false)
             }
         }

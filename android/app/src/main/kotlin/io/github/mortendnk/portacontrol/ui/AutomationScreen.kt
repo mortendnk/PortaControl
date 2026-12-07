@@ -41,22 +41,31 @@ import io.github.mortendnk.portacontrol.data.Rule
 import io.github.mortendnk.portacontrol.data.Scene
 import io.github.mortendnk.portacontrol.data.Schedule
 import kotlinx.coroutines.launch
+import java.time.DayOfWeek
+import java.time.format.TextStyle
+import java.util.Locale
 
-private val DAY_NAMES = mapOf(1 to "Mo", 2 to "Di", 3 to "Mi", 4 to "Do", 5 to "Fr", 6 to "Sa", 0 to "So")
+/** Short weekday name in the device locale; the server counts 0 = Sunday … 6 = Saturday. */
+private fun dayName(d: Int): String =
+    DayOfWeek.of(if (d == 0) 7 else d).getDisplayName(TextStyle.SHORT, Locale.getDefault())
 
+@Composable
 private fun days(d: List<Int>?): String = when {
-    d.isNullOrEmpty() || d.size == 7 -> "täglich"
-    d.size == 5 && listOf(1, 2, 3, 4, 5).all { it in d } -> "Mo–Fr"
-    d.size == 2 && 0 in d && 6 in d -> "Sa, So"
-    else -> listOf(1, 2, 3, 4, 5, 6, 0).filter { it in d }.joinToString(", ") { DAY_NAMES[it].orEmpty() }
+    d.isNullOrEmpty() || d.size == 7 -> stringResource(R.string.days_daily)
+    d.size == 5 && listOf(1, 2, 3, 4, 5).all { it in d } -> dayName(1) + "–" + dayName(5)
+    else -> listOf(1, 2, 3, 4, 5, 6, 0).filter { it in d }.joinToString(", ") { dayName(it) }
 }
 
+@Composable
 private fun describe(a: Action, scenes: List<Scene>): String = when (a.kind) {
-    "on" -> "Einschalten"
-    "off" -> "Ausschalten"
-    "scene" -> "Szene: " + (scenes.firstOrNull { it.id == a.sceneId }?.name ?: "?")
-    "control" -> listOfNotNull(a.control?.mode, a.control?.target?.let { "${it.toInt()} °C" }).joinToString(" · ").ifEmpty { "Einstellen" }
-    "notify" -> "Nachricht: " + a.text.orEmpty()
+    "on" -> stringResource(R.string.action_on)
+    "off" -> stringResource(R.string.action_off)
+    "scene" -> stringResource(R.string.action_scene, scenes.firstOrNull { it.id == a.sceneId }?.name ?: "?")
+    "control" -> listOfNotNull(
+        a.control?.mode?.let { m -> MODES.firstOrNull { it.id == m }?.let { stringResource(it.label) } ?: m },
+        a.control?.target?.let { "${num(it, 0)} °C" },
+    ).joinToString(" · ").ifEmpty { stringResource(R.string.action_control) }
+    "notify" -> stringResource(R.string.action_notify, a.text.orEmpty())
     else -> a.kind
 }
 
@@ -68,6 +77,7 @@ fun AutomationScreen(repo: Repository, snack: SnackbarHostState) {
     var scenes by remember { mutableStateOf<List<Scene>>(emptyList()) }
     var schedules by remember { mutableStateOf<List<Schedule>>(emptyList()) }
     var rules by remember { mutableStateOf<List<Rule>>(emptyList()) }
+    val errorText = stringResource(R.string.error_generic)
 
     suspend fun load() {
         val a = repo.api ?: return
@@ -97,7 +107,7 @@ fun AutomationScreen(repo: Repository, snack: SnackbarHostState) {
                         }
                         Switch(checked = s.enabled, onCheckedChange = { on ->
                             scope.launch {
-                                runCatching { repo.api?.saveSchedule(s.copy(enabled = on)) }.onFailure { snack.showSnackbar(it.message ?: "") }
+                                runCatching { repo.api?.saveSchedule(s.copy(enabled = on)) }.onFailure { snack.showSnackbar(it.message ?: errorText) }
                                 load()
                             }
                         })
@@ -118,7 +128,7 @@ fun AutomationScreen(repo: Repository, snack: SnackbarHostState) {
                             scope.launch {
                                 runCatching { repo.api?.applyScene(sc.id) }
                                     .onSuccess { snack.showSnackbar(sc.name + " ✓") }
-                                    .onFailure { snack.showSnackbar(it.message ?: "") }
+                                    .onFailure { snack.showSnackbar(it.message ?: errorText) }
                             }
                         }) { Icon(Icons.Filled.PlayArrow, stringResource(R.string.apply)) }
                     }
@@ -134,11 +144,13 @@ fun AutomationScreen(repo: Repository, snack: SnackbarHostState) {
                         Spacer(Modifier.size(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(r.name, fontWeight = FontWeight.Medium)
-                            val sensor = when (r.sensor) {
-                                "indoor" -> "innen"
-                                "outdoor" -> "außen"
-                                else -> "Leistung"
-                            }
+                            val sensor = stringResource(
+                                when (r.sensor) {
+                                    "indoor" -> R.string.sensor_indoor
+                                    "outdoor" -> R.string.sensor_outdoor
+                                    else -> R.string.sensor_power
+                                },
+                            )
                             val unit = if (r.sensor == "power_watts") "W" else "°C"
                             Text(
                                 "${devices[r.device]?.name ?: r.device}: $sensor ${if (r.op == "above") ">" else "<"} ${num(r.value, 1)} $unit → ${describe(r.action, scenes)}",
@@ -147,7 +159,7 @@ fun AutomationScreen(repo: Repository, snack: SnackbarHostState) {
                         }
                         Switch(checked = r.enabled, onCheckedChange = { on ->
                             scope.launch {
-                                runCatching { repo.api?.saveRule(r.copy(enabled = on)) }.onFailure { snack.showSnackbar(it.message ?: "") }
+                                runCatching { repo.api?.saveRule(r.copy(enabled = on)) }.onFailure { snack.showSnackbar(it.message ?: errorText) }
                                 load()
                             }
                         })

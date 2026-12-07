@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/mortendnk/portacontrol/server/internal/i18n"
 	"log/slog"
 	"math"
 	"strconv"
@@ -368,7 +369,7 @@ func (a *App) afterRead(e *Entry, st midea.State, err error, full bool) {
 		}
 
 		if notify && s.Notify.Offline {
-			a.notify(e.Rec.ID, "offline", name+": nicht erreichbar", err.Error())
+			a.notify(e.Rec.ID, "offline", a.tr("%s: unreachable", name), err.Error())
 		}
 
 		return
@@ -403,7 +404,7 @@ func (a *App) afterRead(e *Entry, st midea.State, err error, full bool) {
 	}
 
 	if backOnline && s.Notify.Offline {
-		a.notify(rec.ID, "online", rec.Name+": wieder erreichbar", "")
+		a.notify(rec.ID, "online", a.tr("%s: reachable again", rec.Name), "")
 	}
 
 	a.checkTransitions(rec, prev, &st, s)
@@ -426,34 +427,33 @@ func (a *App) checkTransitions(rec store.Device, prev, cur *midea.State, s store
 	}
 
 	if cur.FilterAlert && !prev.FilterAlert && s.Notify.FilterAlert {
-		a.notify(rec.ID, "filter", rec.Name+": Filter reinigen", "Die Anlage meldet, dass der Filter gereinigt werden sollte.")
+		a.notify(rec.ID, "filter", a.tr("%s: clean the filter", rec.Name), a.tr("The device reports that the filter should be cleaned."))
 	}
 
 	if cur.ErrorCode != 0 && cur.ErrorCode != prev.ErrorCode && s.Notify.ErrorCode {
-		a.notify(rec.ID, "error", fmt.Sprintf("%s: Fehlercode %d", rec.Name, cur.ErrorCode), ErrorCodeText(cur.ErrorCode))
+		a.notify(rec.ID, "error", a.tr("%s: error code %d", rec.Name, cur.ErrorCode), a.ErrorCodeText(cur.ErrorCode))
 	}
 
 	if prev.SelfClean != nil && cur.SelfClean != nil && *prev.SelfClean && !*cur.SelfClean {
-		a.notify(rec.ID, "selfclean", rec.Name+": Selbstreinigung beendet", "")
+		a.notify(rec.ID, "selfclean", a.tr("%s: self cleaning finished", rec.Name), "")
 	}
 
 	if t := cur.IndoorTemperature; t != nil && prev.IndoorTemperature != nil {
 		if m := s.Notify.TempAlarmMax; m != nil && *t > *m && *prev.IndoorTemperature <= *m {
-			a.notify(rec.ID, "temperature", fmt.Sprintf("%s: %.1f °C – über %.1f °C", rec.Name, *t, *m), "")
+			a.notify(rec.ID, "temperature", a.tr("%s: %.1f °C – above %.1f °C", rec.Name, *t, *m), "")
 		}
 
 		if m := s.Notify.TempAlarmMin; m != nil && *t < *m && *prev.IndoorTemperature >= *m {
-			a.notify(rec.ID, "temperature", fmt.Sprintf("%s: %.1f °C – unter %.1f °C", rec.Name, *t, *m), "")
+			a.notify(rec.ID, "temperature", a.tr("%s: %.1f °C – below %.1f °C", rec.Name, *t, *m), "")
 		}
 	}
 
 	if prev.Power != cur.Power {
-		state := "aus"
 		if cur.Power {
-			state = "ein"
+			a.logf(rec.ID, "info", "%s", a.tr("%s: switched on", rec.Name))
+		} else {
+			a.logf(rec.ID, "info", "%s", a.tr("%s: switched off", rec.Name))
 		}
-
-		a.logf(rec.ID, "info", "%s: %s", rec.Name, state)
 	}
 }
 
@@ -478,8 +478,19 @@ func significant(prev, cur *midea.State) bool {
 
 // ErrorCodeText is the notification text for an error code. The meaning
 // of the codes differs between models, so it points to the manual.
-func ErrorCodeText(code int) string {
-	return fmt.Sprintf("Die Anlage meldet Fehlercode %d. Bedeutung siehe Fehlertabelle in der Bedienungsanleitung.", code)
+func (a *App) ErrorCodeText(code int) string {
+	return a.tr("The device reports error code %d. See the error table in the user manual for its meaning.", code)
+}
+
+// Lang is the language of server-side texts (notifications, log, Home
+// Assistant names).
+func (a *App) Lang() string {
+	return a.Store.Settings().Language
+}
+
+// tr translates a server text into the configured language.
+func (a *App) tr(s string, args ...any) string {
+	return i18n.T(a.Lang(), s, args...)
 }
 
 // View is the API representation of a device.
