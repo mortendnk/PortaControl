@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-07
+
 ### Added
 
 - English is now the primary language, with German as a translation, across the web UI, server
@@ -18,6 +20,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - Documentation (README, docs/, Android README) is now in English; the German README is kept as README.de.md.
+- New "Server language" setting for notifications, log and Home Assistant names (default English; existing
+  installations keep their stored language).
+- The default time zone is the system time zone instead of Europe/Berlin.
+- Login cookies get the Secure flag behind an HTTPS reverse proxy listed in `trusted_proxies`.
+
+### Fixed
+
+- Empty label shown as "00a0" in the rule editor.
 
 ## [0.1.0] - 2026-11-08
 
@@ -38,5 +48,6 @@ Initial release.
 - Deployment: Proxmox LXC one-line installer (also used for updates), Docker image and compose file, systemd
   unit; release bundles for linux amd64/arm64 with Sigstore signatures.
 
-[Unreleased]: https://github.com/mortendnk/PortaControl/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/mortendnk/PortaControl/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/mortendnk/PortaControl/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/mortendnk/PortaControl/releases/tag/v0.1.0
