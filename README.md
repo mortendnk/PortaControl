@@ -42,12 +42,36 @@ the container. Then:
 2. **Android**: install the app (see below) and scan the QR code under **Settings › Access**.
 3. Give the container and the air conditioner fixed addresses in your router (DHCP reservation).
 
-Running the script again updates PortaControl (data is kept); inside the container `portacontrol-cli update`
-does the same.
+To update, run the same command again – see [Update](#update).
 
 Options are set with environment variables, e.g.
 `CTID=120 NET="ip=192.168.1.50/24,gw=192.168.1.1" PORT=8080 bash create-lxc.sh`.
 All variables are listed at the top of the [script](deploy/proxmox/create-lxc.sh).
+
+## Update
+
+Run the install command again on the Proxmox host; data, configuration and the web login are kept. The script
+finds the container by `CTID`, by its hostname or by an existing PortaControl installation, replaces only the
+binaries and shows the old and new version:
+
+```bash
+CTID=110 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mortendnk/PortaControl/main/deploy/proxmox/create-lxc.sh)"
+```
+
+`CTID` is your container's number. The same command can change settings of an existing installation:
+
+```bash
+# behind a reverse proxy: trust it and give the app the proxy address
+CTID=110 TRUSTED_PROXIES=192.168.1.2 PUBLIC_URL=https://ac.example.com bash -c "$(curl -fsSL https://raw.githubusercontent.com/mortendnk/PortaControl/main/deploy/proxmox/create-lxc.sh)"
+```
+
+- A specific version: `PORTACONTROL_VERSION=v0.2.0` in front of `bash`.
+- Inside the container: `portacontrol-cli update` (as root) installs the latest release.
+- **Docker:** `docker compose -f deploy/docker/compose.yaml up -d --build`.
+- **Android app:** install `portacontrol-android-<version>.apk` from the
+  [latest release](https://github.com/mortendnk/PortaControl/releases/latest) over the installed app.
+
+Changes are listed in the [changelog](CHANGELOG.md).
 
 ## Other ways to run it
 
@@ -138,7 +162,7 @@ More: [CONTRIBUTING.md](CONTRIBUTING.md) · [docs/ARCHITECTURE.md](docs/ARCHITEC
 
 ## Project status
 
-Version 0.1.0, early. The protocol implementation is verified against test vectors and a simulator, but has
+Early (see the [changelog](CHANGELOG.md) for the current version). The protocol implementation is verified against test vectors and a simulator, but has
 seen little real hardware so far. Feedback from PortaSplit owners (and owners of other Midea V3 units) is very
 welcome: please [open an issue](https://github.com/mortendnk/PortaControl/issues) with your model and what
 worked or didn't.

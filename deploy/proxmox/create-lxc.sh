@@ -10,9 +10,14 @@
 # built from the repository inside the container (Go and Node are fetched
 # temporarily and removed again).
 #
-# Every value can be overridden with an environment variable. Running the
-# script again updates the binaries in the existing container; data, config
-# and password are kept.
+# Every value can be overridden with an environment variable.
+#
+# Update: run the same command again. The existing container is found by its
+# number (CTID=...), its hostname or an installed /etc/portacontrol; only the
+# binaries are replaced, data, config and password are kept. Examples:
+#   CTID=110 bash -c "$(curl -fsSL .../create-lxc.sh)"
+#   CTID=110 TRUSTED_PROXIES=192.168.1.2 PUBLIC_URL=https://ac.example.com bash -c "..."
+#   PORTACONTROL_VERSION=v0.2.0 ... (a specific release instead of the latest)
 set -euo pipefail
 
 CTID="${CTID:-}"
@@ -25,6 +30,8 @@ CORES="${CORES:-1}"
 DISK_GB="${DISK_GB:-4}"
 NET="${NET:-ip=dhcp}"              # e.g. NET="ip=192.168.178.20/24,gw=192.168.178.1"
 PORT="${PORT:-8080}"
+PUBLIC_URL="${PUBLIC_URL:-}"            # address for the Android app, e.g. https://ac.example.com
+TRUSTED_PROXIES="${TRUSTED_PROXIES:-}"  # reverse proxy IPs/CIDRs, comma separated
 PORTACONTROL_VERSION="${PORTACONTROL_VERSION:-latest}"
 PORTACONTROL_REPO="${PORTACONTROL_REPO:-mortendnk/PortaControl}"
 PORTACONTROL_BRANCH="${PORTACONTROL_BRANCH:-main}"
@@ -92,13 +99,26 @@ if [[ -n "$CTID" ]] && pct status "$CTID" >/dev/null 2>&1; then
   existing="$CTID"
 else
   for id in $(pct list | awk 'NR>1 {print $1}'); do
+    # Read the config first: with pipefail, `pct config | grep -q` fails on
+    # SIGPIPE exactly when grep finds the line early.
     cfg="$(pct config "$id" 2>/dev/null || true)"
-    if grep -qx "hostname: $CT_HOSTNAME" <<<"$cfg"; then existing="$id"; break; fi
+    if grep -qix "hostname: $CT_HOSTNAME" <<<"$cfg"; then existing="$id"; break; fi
   done
+  # Any running container that already has PortaControl installed, whatever
+  # its hostname: update it instead of creating a second one.
+  if [[ -z "$existing" ]]; then
+    for id in $(pct list | awk 'NR>1 && $2=="running" {print $1}'); do
+      if pct exec "$id" -- test -f /etc/portacontrol/config.yaml 2>/dev/null; then existing="$id"; break; fi
+    done
+  fi
 fi
 
 if [[ -n "$existing" ]]; then
   CTID="$existing"
+  # Report the container's real hostname, not the default for new ones.
+  cfg="$(pct config "$CTID" 2>/dev/null || true)"
+  CT_HOSTNAME="$(sed -n 's/^hostname: //p' <<<"$cfg" | head -n1)"
+  CT_HOSTNAME="${CT_HOSTNAME:-portacontrol}"
   log "updating existing container $CTID ($CT_HOSTNAME), data and config are kept"
   [[ "$(pct status "$CTID")" == "status: running" ]] || pct start "$CTID"
 else
@@ -141,6 +161,10 @@ if [[ -z "$existing" ]]; then
   pct exec "$CTID" -- bash -c "id portacontrol >/dev/null 2>&1 || useradd --system --home /var/lib/portacontrol --shell /usr/sbin/nologin portacontrol"
 fi
 
+old_version=""
+if [[ -n "$existing" ]]; then
+  old_version="$(pct exec "$CTID" -- /usr/local/bin/portacontrold -version 2>/dev/null || true)"
+fi
 pct exec "$CTID" -- systemctl stop portacontrold 2>/dev/null || true
 
 if [[ -n "$have_bundle" ]]; then
@@ -212,7 +236,7 @@ if ! pct exec "$CTID" -- test -f /etc/portacontrol/config.yaml; then
 # the web UI and stored in data_dir.
 listen: ":$PORT"
 # Address the Android app is given (QR code); empty = the container's LAN address.
-public_url: ""
+public_url: "$PUBLIC_URL"
 data_dir: /var/lib/portacontrol
 # Weekly programs and timers use this time zone.
 time_zone: "$host_tz"
@@ -226,6 +250,21 @@ log:
 CFG
   pct exec "$CTID" -- mkdir -p /etc/portacontrol
   pct push "$CTID" "$WORK/config.yaml" /etc/portacontrol/config.yaml --perms 0644
+fi
+
+conf=/etc/portacontrol/config.yaml
+# Older installations: add the keys that newer versions know about.
+pct exec "$CTID" -- bash -c "grep -q '^trusted_proxies:' $conf || printf '\n# IPs or networks of reverse proxies (see README).\ntrusted_proxies: []\n' >> $conf"
+
+if [[ -n "$existing" && -n "$PUBLIC_URL" ]]; then
+  pct exec "$CTID" -- sed -i "s#^public_url:.*#public_url: \"$PUBLIC_URL\"#" "$conf"
+  log "public_url set to $PUBLIC_URL – pair the Android app again if it used the old address"
+fi
+
+if [[ -n "$TRUSTED_PROXIES" ]]; then
+  list="$(tr -d ' ' <<<"$TRUSTED_PROXIES" | sed 's/,/, /g')"
+  pct exec "$CTID" -- sed -i "s#^trusted_proxies:.*#trusted_proxies: [$list]#" "$conf"
+  log "trusted_proxies set to [$list]"
 fi
 
 cat > "$WORK/portacontrol.service.xml" <<AVAHI
@@ -254,13 +293,33 @@ version="$(pct exec "$CTID" -- /usr/local/bin/portacontrold -version)"
 cli="pct exec $CTID -- runuser -u portacontrol -- /usr/local/bin/portacontrol-cli"
 apikey="$($cli apikey)"
 password="$($cli password --generate --if-unset)"
+public="$(pct exec "$CTID" -- sed -n 's/^public_url: *"\{0,1\}\([^"]*\)"\{0,1\}.*/\1/p' /etc/portacontrol/config.yaml | head -n1)"
+proxies="$(pct exec "$CTID" -- sed -n 's/^trusted_proxies: *//p' /etc/portacontrol/config.yaml | head -n1)"
+
+if [[ -n "$existing" ]]; then
+  cat <<DONE
+
+  PortaControl updated: ${old_version:-?} -> $version
+    Container       : $CTID ($CT_HOSTNAME)
+    URL             : ${public:-http://$ip:$PORT}
+    trusted_proxies : ${proxies:-[]}
+    Data, config and password were kept. Changes: https://github.com/$PORTACONTROL_REPO/blob/main/CHANGELOG.md
+
+  Android: install the new APK from the release over the installed app.
+  Behind a reverse proxy, set trusted_proxies once:
+    CTID=$CTID TRUSTED_PROXIES=<proxy IP> bash -c "\$(curl -fsSL https://raw.githubusercontent.com/$PORTACONTROL_REPO/main/deploy/proxmox/create-lxc.sh)"
+
+DONE
+  exit 0
+fi
+
 cat <<DONE
 
   PortaControl is running.
     Container : $CTID ($CT_HOSTNAME)
     Version   : $version
-    URL       : http://$ip:$PORT
-    mDNS      : $CT_HOSTNAME.local, service _portacontrol._tcp
+    URL       : ${public:-http://$ip:$PORT}
+    mDNS      : ${CT_HOSTNAME%%.*}.local, service _portacontrol._tcp
     Web login : $password
     API key   : $apikey
 

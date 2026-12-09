@@ -38,10 +38,35 @@ dem Quellcode. Danach:
    **Einstellungen › Zugriff** scannen.
 3. Im Router die Adressen von Container und Klimaanlage fest vergeben.
 
-Erneut ausführen = Update (Daten bleiben erhalten); im Container geht auch `portacontrol-cli update`.
+Update: denselben Befehl erneut ausführen – siehe [Update](#update).
 
 Optionen per Umgebungsvariable, z. B. `CTID=120 NET="ip=192.168.1.50/24,gw=192.168.1.1" PORT=8080 bash create-lxc.sh`.
 Alle Variablen stehen oben im [Skript](deploy/proxmox/create-lxc.sh).
+
+## Update
+
+Den Installationsbefehl auf dem Proxmox-Host erneut ausführen; Daten, Konfiguration und Web-Passwort bleiben
+erhalten. Das Skript findet den Container über `CTID`, den Hostnamen oder eine vorhandene PortaControl-
+Installation, ersetzt nur die Programme und zeigt alte und neue Version:
+
+```bash
+CTID=110 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mortendnk/PortaControl/main/deploy/proxmox/create-lxc.sh)"
+```
+
+`CTID` ist die Nummer deines Containers. Mit demselben Befehl lassen sich Einstellungen setzen:
+
+```bash
+# hinter einem Reverse Proxy: Proxy vertrauen und der App die Proxy-Adresse geben
+CTID=110 TRUSTED_PROXIES=192.168.1.2 PUBLIC_URL=https://ac.example.com bash -c "$(curl -fsSL https://raw.githubusercontent.com/mortendnk/PortaControl/main/deploy/proxmox/create-lxc.sh)"
+```
+
+- Bestimmte Version: `PORTACONTROL_VERSION=v0.2.0` vor `bash`.
+- Im Container: `portacontrol-cli update` (als root) installiert das neueste Release.
+- **Docker:** `docker compose -f deploy/docker/compose.yaml up -d --build`.
+- **Android-App:** `portacontrol-android-<version>.apk` aus dem
+  [neuesten Release](https://github.com/mortendnk/PortaControl/releases/latest) über die installierte App installieren.
+
+Änderungen stehen im [Changelog](CHANGELOG.md).
 
 ## Andere Wege
 

@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Proxmox installer: an update finds the existing container also by an installed PortaControl (any hostname),
+  shows old and new version, adds new config keys to older installations and can set `PUBLIC_URL` and
+  `TRUSTED_PROXIES` on an existing container. README has an Update section.
+
 ## [0.2.0] - 2026-12-07
 
 ### Added
